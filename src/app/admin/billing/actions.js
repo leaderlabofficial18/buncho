@@ -48,6 +48,7 @@ export async function saveSettings(formData) {
   const periodMonths = int(formData, 'periodMonths');
   const checkoutOpen = formData.get('checkoutOpen') === 'on';
   const offerOn = formData.get('offerOn') === 'on';
+  const offerName = text(formData, 'offerName', 40);
   const offerLabel = text(formData, 'offerLabel', 60);
   const offerType = String(formData.get('offerType') ?? 'PERCENT_OFF');
   const offerValue = int(formData, 'offerValue') || 0;
@@ -70,6 +71,7 @@ export async function saveSettings(formData) {
     periodMonths,
     checkoutOpen,
     offerOn,
+    offerName: offerName || null,
     offerLabel: offerLabel || null,
     offerType: OFFER_TYPES[offerType] ? offerType : 'PERCENT_OFF',
     offerValue: offerValue > 0 ? offerValue : 0,

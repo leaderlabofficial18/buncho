@@ -318,6 +318,7 @@ model BillingSettings {
   checkoutOpen  Boolean   @default(true)
   // Site-wide offer, applied to everyone automatically until offerEndsAt (if set)
   offerOn       Boolean   @default(false)
+  offerName     String?
   offerLabel    String?
   offerType     OfferType @default(PERCENT_OFF)
   offerValue    Int       @default(0)

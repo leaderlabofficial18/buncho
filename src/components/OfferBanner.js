@@ -122,7 +122,7 @@ export default function OfferBanner() {
             </span>
 
             <p className="text-center text-sm leading-snug">
-              <span className="font-bold">{offer.label}</span>
+              <span className="font-bold">{offer.name || offer.label}</span>
               <span className="text-white/85">
                 {' · '}
                 {isDays ? (

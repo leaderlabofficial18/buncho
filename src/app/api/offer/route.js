@@ -22,7 +22,8 @@ export async function GET() {
       {
         active: true,
         // A new offer (or any change to it) gets a new key, so people who closed the old banner see the new one
-        key: [s.offerType, s.offerValue, s.offerLabel, endsAt].join('|'),
+        key: [s.offerType, s.offerValue, s.offerName, s.offerLabel, endsAt].join('|'),
+        name: s.offerName || '',
         label: s.offerLabel || inr.dealLabel,
         type: s.offerType,
         dealLabel: inr.dealLabel,
