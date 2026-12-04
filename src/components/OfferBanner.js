@@ -131,17 +131,17 @@ export default function OfferBanner() {
                   </>
                 ) : (
                   <>
-                    Pro for {offer.periodLabel} at{' '}
-                    <s className="text-white/60">₹{offer.listInr}</s>{' '}
-                    <span className="font-bold text-amber-200">₹{offer.finalInr}</span>
-                    {offer.finalUsd && (
-                        <>
-                        <span className="mx-1.5 text-white/40">|</span>
-                        <s className="text-white/60">${offer.listUsd}</s>{' '}
-                        <span className="font-bold text-amber-200">${offer.finalUsd}</span>
+                        Pro for {offer.periodLabel} at{' '}
+                        <s className="text-white/60">₹{offer.listInr}</s>{' '}
+                        <span className="font-bold text-amber-200">₹{offer.finalInr}</span>
+                        {offer.finalUsd && (
+                            <>
+                            <span className="mx-1.5 text-white/40">|</span>
+                            <s className="text-white/60">${offer.listUsd}</s>{' '}
+                            <span className="font-bold text-amber-200">${offer.finalUsd}</span>
+                            </>
+                        )}
                         </>
-                    )}
-                    </>
                 )}
               </span>
             </p>
