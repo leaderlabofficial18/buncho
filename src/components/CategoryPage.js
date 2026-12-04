@@ -10,6 +10,7 @@ import { getOrCreateUser } from '@/lib/user';
 import { getLiveAds } from '@/lib/ads';
 import SavedPopup from '@/components/saved/SavedPopup';
 import JsonLd from '@/components/JsonLd';
+import { getDocQuestions } from '@/lib/docs/store';
 import { buildMetadata, collectionPageJsonLd, breadcrumbJsonLd, graph, hasActiveFilters } from '@/lib/seo';
 
 const COPY = {
@@ -48,6 +49,17 @@ export async function categoryMetadata(category, searchParams) {
   const copy = COPY[category];
   const path = CATEGORIES[category].path;
   const filters = parseFilters(await searchParams);
+  // /problems?topic=<slug>: a shareable page for one topic, indexable when the topic exists
+  if (filters.topic && !hasActiveFilters(filters, { ignoreTopic: true })) {
+    const topic = (await getDocQuestions(category)).find((t) => t.slug === filters.topic);
+    if (topic) {
+      return buildMetadata({
+        title: `${topic.name} Interview Questions`,
+        description: `${topic.questions.length} ${topic.name} interview questions. Read each question and practise your answer in your own words.`,
+        path: `${path}?topic=${encodeURIComponent(topic.slug)}`,
+      });
+    }
+  }
   if (hasActiveFilters(filters)) {
     return buildMetadata({ title: copy.metaTitle, description: copy.metaDescription, path, noindex: true });
   }
@@ -117,7 +129,7 @@ export default async function CategoryPage({ category, searchParams }) {
       </section>
 
       <div className="mt-6 sm:mt-8">
-        <DocQuestionList category={category} userId={user?.id ?? null} admin={isAdmin(user)} />
+        <DocQuestionList category={category} userId={user?.id ?? null} admin={isAdmin(user)} topicSlug={filters.topic} />
       </div>
     </ProblemsShell>
   );

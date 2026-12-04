@@ -11,8 +11,12 @@ import RowCheck from './RowCheck';
 
 // The list on /problems, /problems/hr, /problems/sql and /problems/core. All of them are identical: topics (the tabs of the
 // document) with their questions one under another. A question links to its own page (the question and its answer).
-export default async function DocQuestionList({ category, userId, admin }) {
-  const topics = await getDocQuestions(category);
+export default async function DocQuestionList({ category, userId, admin, topicSlug = '' }) {
+  const allTopics = await getDocQuestions(category);
+  // /problems?topic=<slug> shows only that topic (shareable link). An unknown slug falls back to every topic.
+  const selected = topicSlug ? allTopics.find((t) => t.slug === topicSlug) : null;
+  const topics = selected ? [selected] : allTopics;
+  const basePath = CATEGORIES[category].path;
   const pro = userId ? await getIsPro(userId) : false; // free users see a lock on Pro questions (they can still open the page and read the teaser)
   const insights = pro || admin; // Company and Asked % are Pro insights: free users see a lock instead of the values
 
@@ -29,7 +33,7 @@ export default async function DocQuestionList({ category, userId, admin }) {
   const idBySlug = new Map(rows.map((r) => [r.slug, r.id]));
   const done = new Set(doneRows.map((r) => r.problem.slug));
 
-  if (topics.length === 0) {
+  if (allTopics.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
         <p className="font-medium">No questions yet.</p>
@@ -46,11 +50,28 @@ export default async function DocQuestionList({ category, userId, admin }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {topics.map((t) => (
-          <a key={t.slug} href={`#topic-${t.slug}`} className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium hover:border-muted">
-            {t.name} <span className="text-muted">{t.questions.length}</span>
-          </a>
-        ))}
+        <Link
+          href={basePath}
+          scroll={false}
+          aria-current={!selected ? 'true' : undefined}
+          className={`rounded-full border px-3 py-1 text-xs font-medium ${!selected ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface hover:border-muted'}`}
+        >
+          All topics <span className={!selected ? '' : 'text-muted'}>{allTopics.reduce((n, t) => n + t.questions.length, 0)}</span>
+        </Link>
+        {allTopics.map((t) => {
+          const on = selected?.slug === t.slug;
+          return (
+            <Link
+              key={t.slug}
+              href={`${basePath}?topic=${encodeURIComponent(t.slug)}`}
+              scroll={false}
+              aria-current={on ? 'true' : undefined}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface hover:border-muted'}`}
+            >
+              {t.name} <span className={on ? '' : 'text-muted'}>{t.questions.length}</span>
+            </Link>
+          );
+        })}
         {admin && (
           <Link href={`/docs/${category}`} className="ml-auto rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
             Edit questions
