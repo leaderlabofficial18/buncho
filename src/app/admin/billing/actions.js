@@ -130,6 +130,51 @@ export async function createCode(formData) {
   refreshEverywhere();
   back('saved', `Code ${code} created.`);
 }
+export async function updateCode(formData) {
+  await requireAdmin();
+
+  const id = text(formData, 'id', 40);
+  const row = await prisma.discountCode.findUnique({ where: { id } });
+  if (!row) back('error', 'Code not found.');
+
+  const type = String(formData.get('type') ?? '');
+  const value = int(formData, 'value');
+  const currenciesRaw = String(formData.get('currencies') ?? 'BOTH');
+  const currencies = CODE_CURRENCIES[currenciesRaw] ? currenciesRaw : 'BOTH';
+  const startsAt = parseIst(formData.get('startsAt'));
+  const expiresAt = parseIst(formData.get('expiresAt'));
+  const maxRaw = String(formData.get('maxRedemptions') ?? '').trim();
+  const maxRedemptions = maxRaw ? Number.parseInt(maxRaw, 10) : null;
+  const perUserLimit = int(formData, 'perUserLimit') || 1;
+  const note = text(formData, 'note', 120);
+
+  const settings = await prisma.billingSettings.findUnique({ where: { id: 'default' } }).catch(() => null);
+  const priceInr = settings?.priceInr ?? 99;
+
+  const problem = checkDeal(type, value, priceInr);
+  if (problem) back('error', problem);
+  if (type === 'FLAT_OFF' && currencies !== 'INR') back('error', 'A flat ₹ off code can only work for INR. Set "Works for" to INR payments only, or use Percent off.');
+  if (startsAt === undefined || expiresAt === undefined) back('error', 'A date is not valid.');
+  if (startsAt && expiresAt && expiresAt <= startsAt) back('error', 'The end date must be after the start date.');
+  if (maxRedemptions !== null && (!Number.isInteger(maxRedemptions) || maxRedemptions < 1)) back('error', 'Max uses must be 1 or more, or empty for unlimited.');
+  if (perUserLimit < 1 || perUserLimit > 100) back('error', 'Uses per person must be 1 to 100.');
+
+  let failed = false;
+  try {
+    // The code text and the used count are left alone on purpose
+    await prisma.discountCode.update({
+      where: { id },
+      data: { type, value, currencies, startsAt, expiresAt, maxRedemptions, perUserLimit, note: note || null },
+    });
+  } catch (err) {
+    console.error('[admin billing] update code failed', err);
+    failed = true;
+  }
+  if (failed) back('error', 'Could not update the code.');
+
+  refreshEverywhere();
+  back('saved', `Code ${row.code} updated.`);
+}
 
 export async function toggleCode(formData) {
   await requireAdmin();

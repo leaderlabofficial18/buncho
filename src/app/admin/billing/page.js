@@ -6,7 +6,7 @@ import { isAdmin } from '@/lib/admin';
 import { CODE_CURRENCIES, OFFER_TYPES, USD_MIN_CENTS, describeDeal, getBillingSettings, monthsLabel } from '@/lib/pricing';
 import { formatMoney } from '@/lib/money';
 import PendingButton from '@/components/PendingButton';
-import { createCode, deleteCode, saveSettings, toggleCode } from './actions';
+import { createCode, deleteCode, saveSettings, toggleCode, updateCode } from './actions';
 
 export const metadata = { title: 'Pricing and offers' };
 export const dynamic = 'force-dynamic';
@@ -128,6 +128,9 @@ export default async function AdminBillingPage({ searchParams }) {
     dbProblem = err?.code ? `Prisma error ${err.code}` : 'Database error';
   }
 
+  // The promo code being edited (from ?edit=<id>), if any
+  const editing = codes.find((c) => c.id === sp.edit) ?? null;
+
   const countBy = Object.fromEntries(statusRows.map((r) => [r.status, r._count._all]));
   const tabCounts = {
     all: statusRows.reduce((s, r) => s + r._count._all, 0),
@@ -171,6 +174,201 @@ export default async function AdminBillingPage({ searchParams }) {
       </dl>
 
       <div className="mt-8 space-y-8">
+        {/* Price and site-wide offer */}
+        <Card title="Pro price and site-wide offer" hint={`The offer applies to everyone automatically. A promo code replaces it (they do not stack). After any discount the lowest price is ₹1 for INR and $${(USD_MIN_CENTS / 100).toFixed(2)} for USD. Flat ₹ offers apply to INR payments only.`}>
+          <form action={saveSettings} className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div>
+                <label htmlFor="proName" className={label}>Plan name</label>
+                <input id="proName" name="proName" defaultValue={settings.proName} maxLength={40} required className={`${input} mt-1.5`} />
+              </div>
+              <div>
+                <label htmlFor="priceInr" className={label}>Price in INR (₹)</label>
+                <input id="priceInr" name="priceInr" type="number" min={1} max={100000} defaultValue={settings.priceInr} required className={`${input} mt-1.5`} />
+              </div>
+              <div>
+                <label htmlFor="priceUsd" className={label}>Price in other currency (USD $)</label>
+                <input id="priceUsd" name="priceUsd" type="number" min={1} max={1000} step="0.01" defaultValue={(settings.priceUsdCents / 100).toFixed(2)} required className={`${input} mt-1.5`} />
+              </div>
+              <div>
+                <label htmlFor="periodMonths" className={label}>Length (months)</label>
+                <input id="periodMonths" name="periodMonths" type="number" min={1} max={24} defaultValue={settings.periodMonths} required className={`${input} mt-1.5`} />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium">
+              <input type="checkbox" name="checkoutOpen" defaultChecked={settings.checkoutOpen} className="h-4 w-4 accent-accent" />
+              Upgrades open (untick to pause all new payments)
+            </label>
+
+            <div className="rounded-xl border border-line p-4">
+              <label className="flex items-center gap-2.5 text-sm font-semibold">
+                <input type="checkbox" name="offerOn" defaultChecked={settings.offerOn} className="h-4 w-4 accent-accent" />
+                Site-wide offer is on
+              </label>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="lg:col-span-2">
+                  <label htmlFor="offerLabel" className={label}>Offer text (shown on the pricing page and the top banner)</label>
+                  <input id="offerLabel" name="offerLabel" defaultValue={settings.offerLabel} maxLength={60} placeholder="Diwali offer: 30% off" className={`${input} mt-1.5`} />
+                </div>
+                <div>
+                  <label htmlFor="offerType" className={label}>Offer type</label>
+                  <div className="mt-1.5"><TypeSelect name="offerType" defaultValue={settings.offerType} /></div>
+                </div>
+                <div>
+                  <label htmlFor="offerValue" className={label}>Value</label>
+                  <input id="offerValue" name="offerValue" type="number" min={0} defaultValue={settings.offerValue || ''} className={`${input} mt-1.5`} />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="offerEndsAt" className={label}>Ends (India time, empty = no end)</label>
+                  <input id="offerEndsAt" name="offerEndsAt" type="datetime-local" defaultValue={toInput(settings.offerEndsAt)} className={`${input} mt-1.5`} />
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-muted">Value means: percent for “Percent off” (1 to 99), rupees for “Flat ₹ off”, days for “Bonus days free”.</p>
+            </div>
+
+            <PendingButton className={primary} pendingLabel="Saving…">Save settings</PendingButton>
+          </form>
+        </Card>
+
+        {/* Promo codes */}
+        <Card id="promo-codes" title="Promo codes" hint="Buyers type these on the pricing page. The discount is applied before payment. Choose whether a code works for INR payments, USD payments or both. Flat ₹ codes work in INR only.">
+          {editing && (
+            <p className="mb-3 rounded-lg bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent">
+              Editing <span className="font-bold tracking-wide">{editing.code}</span>. Changes apply to new payments straight away.
+            </p>
+          )}
+          <form
+            key={editing?.id ?? 'new'}
+            action={editing ? updateCode : createCode}
+            className={`grid gap-4 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4 ${editing ? 'border-accent/60' : 'border-line'}`}
+          >
+            {editing && <input type="hidden" name="id" value={editing.id} />}
+            <div>
+              <label htmlFor="code" className={label}>Code</label>
+              <input
+                id="code"
+                name="code"
+                required
+                minLength={3}
+                maxLength={24}
+                placeholder="WELCOME20"
+                defaultValue={editing?.code ?? ''}
+                readOnly={Boolean(editing)}
+                className={`${input} mt-1.5 uppercase ${editing ? 'cursor-not-allowed opacity-70' : ''}`}
+              />
+            </div>
+            <div>
+              <label htmlFor="type" className={label}>Type</label>
+              <div className="mt-1.5"><TypeSelect name="type" defaultValue={editing?.type ?? 'PERCENT_OFF'} /></div>
+            </div>
+            <div>
+              <label htmlFor="value" className={label}>Value</label>
+              <input id="value" name="value" type="number" min={1} required defaultValue={editing?.value ?? ''} className={`${input} mt-1.5`} />
+            </div>
+            <div>
+              <label htmlFor="currencies" className={label}>Works for</label>
+              <select id="currencies" name="currencies" defaultValue={editing?.currencies ?? 'BOTH'} className={`${input} mt-1.5`}>
+                {Object.entries(CODE_CURRENCIES).map(([k, v]) => (
+                  <option key={k} value={k}>{k === 'BOTH' ? `Both (${v})` : `${v.replace(' only', '')} payments only`}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="perUserLimit" className={label}>Uses per person</label>
+              <input id="perUserLimit" name="perUserLimit" type="number" min={1} max={100} defaultValue={editing?.perUserLimit ?? 1} className={`${input} mt-1.5`} />
+            </div>
+            <div>
+              <label htmlFor="maxRedemptions" className={label}>Max total uses (empty = unlimited)</label>
+              <input id="maxRedemptions" name="maxRedemptions" type="number" min={1} defaultValue={editing?.maxRedemptions ?? ''} className={`${input} mt-1.5`} />
+            </div>
+            <div>
+              <label htmlFor="startsAt" className={label}>Starts (India time)</label>
+              <input id="startsAt" name="startsAt" type="datetime-local" defaultValue={toInput(editing?.startsAt)} className={`${input} mt-1.5`} />
+            </div>
+            <div>
+              <label htmlFor="expiresAt" className={label}>Expires (India time)</label>
+              <input id="expiresAt" name="expiresAt" type="datetime-local" defaultValue={toInput(editing?.expiresAt)} className={`${input} mt-1.5`} />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="note" className={label}>Note for you (optional)</label>
+              <input id="note" name="note" maxLength={120} defaultValue={editing?.note ?? ''} className={`${input} mt-1.5`} />
+            </div>
+            <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
+              <PendingButton className={primary} pendingLabel={editing ? 'Saving…' : 'Creating…'}>
+                {editing ? 'Save changes' : 'Create code'}
+              </PendingButton>
+              {editing && (
+                <Link href="/admin/billing#promo-codes" className={neutral}>Cancel</Link>
+              )}
+            </div>
+          </form>
+
+          {codes.length ? (
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[40rem] text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Code</th>
+                    <th className="py-2 pr-3 font-medium">Deal and currency</th>
+                    <th className="py-2 pr-3 font-medium">Used</th>
+                    <th className="py-2 pr-3 font-medium">Valid</th>
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 font-medium" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {codes.map((c) => (
+                    <tr key={c.id} className={`border-t border-line align-top ${editing?.id === c.id ? 'bg-accent-soft/40' : ''}`}>
+                      <td className="py-3 pr-3">
+                        <p className="font-semibold tracking-wide">{c.code}</p>
+                        {c.note && <p className="text-xs text-muted">{c.note}</p>}
+                      </td>
+                      <td className="py-3 pr-3">
+                        {describeDeal(c.type, c.value)}
+                        <p className="mt-1">
+                          <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${SCOPE_STYLE[c.currencies ?? 'BOTH'] ?? SCOPE_STYLE.BOTH}`}>
+                            {CODE_CURRENCIES[c.currencies ?? 'BOTH'] ?? CODE_CURRENCIES.BOTH}
+                          </span>
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3 tabular-nums">
+                        {c.redeemedCount}{c.maxRedemptions != null ? ` / ${c.maxRedemptions}` : ''}
+                        <p className="text-xs text-muted">{c.perUserLimit} per person</p>
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-muted">
+                        {c.startsAt ? `From ${fmt(c.startsAt)}` : 'From now'}
+                        <br />
+                        {c.expiresAt ? `Until ${fmt(c.expiresAt)}` : 'No end date'}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.active ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'}`}>
+                          {c.active ? 'On' : 'Off'}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        <div className="flex justify-end gap-2">
+                          <Link href={`/admin/billing?edit=${c.id}#promo-codes`} scroll={false} className={neutral}>Edit</Link>
+                          <form action={toggleCode}>
+                            <input type="hidden" name="id" value={c.id} />
+                            <PendingButton className={neutral}>{c.active ? 'Turn off' : 'Turn on'}</PendingButton>
+                          </form>
+                          <form action={deleteCode}>
+                            <input type="hidden" name="id" value={c.id} />
+                            <PendingButton className={`${neutral} text-hard`}>Delete</PendingButton>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-5 rounded-lg bg-surface-2/60 px-4 py-5 text-sm text-muted">No promo codes yet.</p>
+          )}
+        </Card>
+
         {/* Recent payments */}
         <Card id="recent-payments" title="Recent payments" hint="Pro payments (INR and USD through Razorpay), newest first. Shows the last 50 in the selected tab.">
           <nav aria-label="Payment lists" className="flex gap-1 overflow-x-auto border-b border-line">
@@ -248,177 +446,6 @@ export default async function AdminBillingPage({ searchParams }) {
             <p className="mt-5 rounded-lg bg-surface-2/60 px-4 py-5 text-sm text-muted">Nothing here yet.</p>
           )}
         </Card>
-        
-        {/* Price and site-wide offer */}
-        <Card title="Pro price and site-wide offer" hint={`The offer applies to everyone automatically. A promo code replaces it (they do not stack). After any discount the lowest price is ₹1 for INR and $${(USD_MIN_CENTS / 100).toFixed(2)} for USD. Flat ₹ offers apply to INR payments only.`}>
-          <form action={saveSettings} className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-4">
-              <div>
-                <label htmlFor="proName" className={label}>Plan name</label>
-                <input id="proName" name="proName" defaultValue={settings.proName} maxLength={40} required className={`${input} mt-1.5`} />
-              </div>
-              <div>
-                <label htmlFor="priceInr" className={label}>Price in INR (₹)</label>
-                <input id="priceInr" name="priceInr" type="number" min={1} max={100000} defaultValue={settings.priceInr} required className={`${input} mt-1.5`} />
-              </div>
-              <div>
-                <label htmlFor="priceUsd" className={label}>Price in other currency (USD $)</label>
-                <input id="priceUsd" name="priceUsd" type="number" min={1} max={1000} step="0.01" defaultValue={(settings.priceUsdCents / 100).toFixed(2)} required className={`${input} mt-1.5`} />
-              </div>
-              <div>
-                <label htmlFor="periodMonths" className={label}>Length (months)</label>
-                <input id="periodMonths" name="periodMonths" type="number" min={1} max={24} defaultValue={settings.periodMonths} required className={`${input} mt-1.5`} />
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2.5 text-sm font-medium">
-              <input type="checkbox" name="checkoutOpen" defaultChecked={settings.checkoutOpen} className="h-4 w-4 accent-accent" />
-              Upgrades open (untick to pause all new payments)
-            </label>
-
-            <div className="rounded-xl border border-line p-4">
-              <label className="flex items-center gap-2.5 text-sm font-semibold">
-                <input type="checkbox" name="offerOn" defaultChecked={settings.offerOn} className="h-4 w-4 accent-accent" />
-                Site-wide offer is on
-              </label>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="lg:col-span-2">
-                  <label htmlFor="offerLabel" className={label}>Offer text (shown on the pricing page and the top banner)</label>
-                  <input id="offerLabel" name="offerLabel" defaultValue={settings.offerLabel} maxLength={60} placeholder="Diwali offer: 30% off" className={`${input} mt-1.5`} />
-                </div>
-                <div>
-                  <label htmlFor="offerType" className={label}>Offer type</label>
-                  <div className="mt-1.5"><TypeSelect name="offerType" defaultValue={settings.offerType} /></div>
-                </div>
-                <div>
-                  <label htmlFor="offerValue" className={label}>Value</label>
-                  <input id="offerValue" name="offerValue" type="number" min={0} defaultValue={settings.offerValue || ''} className={`${input} mt-1.5`} />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="offerEndsAt" className={label}>Ends (India time, empty = no end)</label>
-                  <input id="offerEndsAt" name="offerEndsAt" type="datetime-local" defaultValue={toInput(settings.offerEndsAt)} className={`${input} mt-1.5`} />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-muted">Value means: percent for “Percent off” (1 to 99), rupees for “Flat ₹ off”, days for “Bonus days free”.</p>
-            </div>
-
-            <PendingButton className={primary} pendingLabel="Saving…">Save settings</PendingButton>
-          </form>
-        </Card>
-
-        {/* Promo codes */}
-        <Card title="Promo codes" hint="Buyers type these on the pricing page. The discount is applied before payment. Choose whether a code works for INR payments, USD payments or both. Flat ₹ codes work in INR only.">
-          <form action={createCode} className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label htmlFor="code" className={label}>Code</label>
-              <input id="code" name="code" required minLength={3} maxLength={24} placeholder="WELCOME20" className={`${input} mt-1.5 uppercase`} />
-            </div>
-            <div>
-              <label htmlFor="type" className={label}>Type</label>
-              <div className="mt-1.5"><TypeSelect name="type" defaultValue="PERCENT_OFF" /></div>
-            </div>
-            <div>
-              <label htmlFor="value" className={label}>Value</label>
-              <input id="value" name="value" type="number" min={1} required className={`${input} mt-1.5`} />
-            </div>
-            <div>
-              <label htmlFor="currencies" className={label}>Works for</label>
-              <select id="currencies" name="currencies" defaultValue="BOTH" className={`${input} mt-1.5`}>
-                {Object.entries(CODE_CURRENCIES).map(([k, v]) => (
-                  <option key={k} value={k}>{k === 'BOTH' ? `Both (${v})` : `${v.replace(' only', '')} payments only`}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="perUserLimit" className={label}>Uses per person</label>
-              <input id="perUserLimit" name="perUserLimit" type="number" min={1} max={100} defaultValue={1} className={`${input} mt-1.5`} />
-            </div>
-            <div>
-              <label htmlFor="maxRedemptions" className={label}>Max total uses (empty = unlimited)</label>
-              <input id="maxRedemptions" name="maxRedemptions" type="number" min={1} className={`${input} mt-1.5`} />
-            </div>
-            <div>
-              <label htmlFor="startsAt" className={label}>Starts (India time)</label>
-              <input id="startsAt" name="startsAt" type="datetime-local" className={`${input} mt-1.5`} />
-            </div>
-            <div>
-              <label htmlFor="expiresAt" className={label}>Expires (India time)</label>
-              <input id="expiresAt" name="expiresAt" type="datetime-local" className={`${input} mt-1.5`} />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="note" className={label}>Note for you (optional)</label>
-              <input id="note" name="note" maxLength={120} className={`${input} mt-1.5`} />
-            </div>
-            <div className="sm:col-span-2 lg:col-span-4">
-              <PendingButton className={primary} pendingLabel="Creating…">Create code</PendingButton>
-            </div>
-          </form>
-
-          {codes.length ? (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-left text-sm">
-                <thead className="text-xs text-muted">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">Code</th>
-                    <th className="py-2 pr-3 font-medium">Deal and currency</th>
-                    <th className="py-2 pr-3 font-medium">Used</th>
-                    <th className="py-2 pr-3 font-medium">Valid</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    <th className="py-2 font-medium" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {codes.map((c) => (
-                    <tr key={c.id} className="border-t border-line align-top">
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold tracking-wide">{c.code}</p>
-                        {c.note && <p className="text-xs text-muted">{c.note}</p>}
-                      </td>
-                      <td className="py-3 pr-3">
-                        {describeDeal(c.type, c.value)}
-                        <p className="mt-1">
-                          <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${SCOPE_STYLE[c.currencies ?? 'BOTH'] ?? SCOPE_STYLE.BOTH}`}>
-                            {CODE_CURRENCIES[c.currencies ?? 'BOTH'] ?? CODE_CURRENCIES.BOTH}
-                          </span>
-                        </p>
-                      </td>
-                      <td className="py-3 pr-3 tabular-nums">
-                        {c.redeemedCount}{c.maxRedemptions != null ? ` / ${c.maxRedemptions}` : ''}
-                        <p className="text-xs text-muted">{c.perUserLimit} per person</p>
-                      </td>
-                      <td className="py-3 pr-3 text-xs text-muted">
-                        {c.startsAt ? `From ${fmt(c.startsAt)}` : 'From now'}
-                        <br />
-                        {c.expiresAt ? `Until ${fmt(c.expiresAt)}` : 'No end date'}
-                      </td>
-                      <td className="py-3 pr-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.active ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'}`}>
-                          {c.active ? 'On' : 'Off'}
-                        </span>
-                      </td>
-                      <td className="py-3">
-                        <div className="flex justify-end gap-2">
-                          <form action={toggleCode}>
-                            <input type="hidden" name="id" value={c.id} />
-                            <PendingButton className={neutral}>{c.active ? 'Turn off' : 'Turn on'}</PendingButton>
-                          </form>
-                          <form action={deleteCode}>
-                            <input type="hidden" name="id" value={c.id} />
-                            <PendingButton className={`${neutral} text-hard`}>Delete</PendingButton>
-                          </form>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="mt-5 rounded-lg bg-surface-2/60 px-4 py-5 text-sm text-muted">No promo codes yet.</p>
-          )}
-        </Card>
-
-        
       </div>
     </div>
   );
