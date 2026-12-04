@@ -11,7 +11,7 @@ const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
 /**
  * Shell for the question library.
  * Left (lg and up): a floating icon-only navigation pill (ProblemsRail) with the question types plus
- * Dashboard, Saved for later and Job prep shortcuts.
+ * Dashboard and Saved for later shortcuts.
  * Right: the list for the selected type (children).
  * Below the lg breakpoint the rail becomes a row of scrollable pills above the list.
  *
@@ -75,7 +75,7 @@ export default function ProblemsShell({ items, children }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent" />
       </div>
 
-      {/* Desktop: floating icon rail (question types + Dashboard, Saved, Job prep) */}
+      {/* Desktop: floating icon rail (question types + Dashboard, Saved) */}
       <ProblemsRail items={items} section={section} />
 
       <div className="min-w-0 flex-1">{children}</div>

@@ -49,9 +49,7 @@ export async function loadUsers({ where, sort = 'new', skip = 0, take = PAGE_SIZ
       email: true,
       imageUrl: true,
       createdAt: true,
-      mockAttemptsUsed: true,
       subscription: { select: { currentPeriodEnd: true } },
-      _count: { select: { jobTargets: true } },
     },
   });
   if (!users.length) return [];
@@ -102,7 +100,5 @@ export async function loadUsers({ where, sort = 'new', skip = 0, take = PAGE_SIZ
     paidOrders: paidBy.get(u.id)?.orders ?? 0, // all currencies
     paidPaise: paidBy.get(u.id)?.inrPaise ?? 0, // INR only
     paidUsdCents: paidBy.get(u.id)?.usdCents ?? 0, // USD only
-    roles: u._count.jobTargets,
-    mocks: u.mockAttemptsUsed,
   }));
 }

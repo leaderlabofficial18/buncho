@@ -12,12 +12,6 @@ const ICONS = {
   ),
   streak: <path d="M12 3c1 3-2 4.5-2 7.5a2.5 2.5 0 0 0 5 0c0-1-.4-1.8-1-2.5 3 1.2 5 4 5 7a7 7 0 0 1-14 0c0-4 3-6 4-9.5.5.6 1.5 1.4 3-2.5z" />,
   activity: <path d="M3 17l5-6 4 4 8-10M3 21h18" />,
-  jobs: (
-    <>
-      <rect x="3" y="7" width="18" height="13" rx="2" />
-      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
-    </>
-  ),
   saved: <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />,
   milestones: (
     <>
@@ -39,7 +33,6 @@ const TONES = {
   solved: 'bg-emerald-500/12 text-emerald-500',
   streak: 'bg-orange-500/12 text-orange-500',
   activity: 'bg-sky-500/12 text-sky-500',
-  jobs: 'bg-violet-500/12 text-violet-500',
   saved: 'bg-amber-500/12 text-amber-500',
   milestones: 'bg-pink-500/12 text-pink-500',
   plan: 'bg-yellow-500/12 text-yellow-600',

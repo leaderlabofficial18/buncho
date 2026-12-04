@@ -11,7 +11,7 @@ import {
   hardestOf,
 } from '@/lib/interview-experiences';
 import { CompanyMark, DifficultyBar, DifficultyMeter, Pipeline, TONE_BG } from '@/components/experiences/parts';
-import { BackLink } from '@/components/jobs/ui';
+import { BackLink } from '@/components/ui';
 import { ChevronDown } from '@/components/icons';
 import JsonLd from '@/components/JsonLd';
 

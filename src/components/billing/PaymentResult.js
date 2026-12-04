@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ctaBtn } from '@/components/jobs/ui';
+import { ctaBtn } from '@/components/ui';
 
 const REDIRECT_SECONDS = 8; // after a successful payment
 const POLL_EVERY_MS = 4000; // while the bank has not confirmed yet
@@ -113,7 +113,7 @@ const COPY = {
   pending: { badge: 'Confirming', title: 'Confirming your payment', sub: 'We are waiting for your bank. UPI and card payments can take a minute. If money was deducted, Pro switches on by itself, so you do not need to pay again.' },
 };
 
-const PERKS = ['Pro-only questions', 'Unlimited mock tests', 'Multiple role plans', 'Company insights'];
+const PERKS = ['Pro-only questions', 'Company insights', 'Question frequency data'];
 const TIPS = ['Try UPI or a different card', 'Check the card is enabled for online payments', 'Pay in the other currency instead'];
 
 function Icon({ state }) {
@@ -221,7 +221,7 @@ function Steps() {
  * state: 'paid' | 'failed' | 'cancelled' (window closed, not paid) | 'pending' (bank has not confirmed yet).
  * The server already asked Razorpay what happened, this only draws it.
  */
-export default function PaymentResult({ state, orderId, periodEndText, amountText, planText, methodText, code, reason, redirectTo = '/jobs', redirectLabel = 'job prep' }) {
+export default function PaymentResult({ state, orderId, periodEndText, amountText, planText, methodText, code, reason, redirectTo = '/dashboard', redirectLabel = 'your dashboard' }) {
   const router = useRouter();
   const [left, setLeft] = useState(REDIRECT_SECONDS);
   const [stay, setStay] = useState(false);

@@ -27,12 +27,6 @@ enum ProgressStatus {
   COMPLETED
 }
 
-// Phase 7
-enum MockStatus {
-  IN_PROGRESS
-  COMPLETED
-}
-
 // Phase 8: subscriptions
 enum PaymentStatus {
   PENDING // shown as "Not paid" in the admin
@@ -111,13 +105,7 @@ model User {
   submissions      Submission[]
   bookmarks        Bookmark[]
   progress         ProblemProgress[]
-  // Phase 7
-  jobTargets       JobTarget[]
-  mockAssessments  MockAssessment[]
   // Phase 8: plans and billing
-  // Lifetime count of mock attempts started. Kept on the user (not derived from MockAssessment rows) so that
-  // deleting a role, which cascades to its mocks, cannot reset the free attempt.
-  mockAttemptsUsed Int              @default(0)
   subscription     Subscription?
   payments         Payment[]
   // User reports (/report)
@@ -182,8 +170,6 @@ model Problem {
   submissions      Submission[]
   bookmarks        Bookmark[]
   progress         ProblemProgress[]
-  // Phase 7
-  jobPlanItems     JobPlanItem[]
   // User reports (/report)
   supportReports   SupportReport[]
 
@@ -234,60 +220,6 @@ model ProblemProgress {
   createdAt        DateTime       @default(now())
 
   @@unique([userId, problemId])
-  @@index([userId, status])
-}
-
-/* ---------- Job description preparation (Phase 7) ---------- */
-
-// A role the user is preparing for. The JD text is private to the user.
-model JobTarget {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  company   String?
-  jdText    String   @db.Text
-  skills    Json // [{ key, label, importance, weight, mentions, evidence[] }]
-  coverage  Json // { [skillKey]: number of matching questions in the bank when the plan was built }
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  planItems JobPlanItem[]
-  mocks     MockAssessment[]
-
-  @@index([userId, createdAt])
-}
-
-// One question in a role's practice plan. Progress is read from ProblemProgress, not stored here.
-model JobPlanItem {
-  id        String    @id @default(cuid())
-  jobId     String
-  job       JobTarget @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  problemId String
-  problem   Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  skillKeys String[]
-  priority  Int
-  reason    String
-
-  @@unique([jobId, problemId])
-  @@index([jobId, priority])
-}
-
-model MockAssessment {
-  id              String     @id @default(cuid())
-  jobId           String
-  job             JobTarget  @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  userId          String
-  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  problemIds      String[]
-  durationMinutes Int
-  status          MockStatus @default(IN_PROGRESS)
-  startedAt       DateTime   @default(now())
-  completedAt     DateTime?
-  score           Int?
-  results         Json? // { questions: [{ problemId, title, skillKeys, score|null, state }], partial }
-
-  @@index([jobId, startedAt])
   @@index([userId, status])
 }
 

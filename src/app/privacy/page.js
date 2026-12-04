@@ -33,12 +33,6 @@ export default function PrivacyPage() {
           answers, bookmarks and progress.
         </li>
         <li>
-          <strong>Voice input:</strong> if you use dictation, speech is
-          processed by your browser&apos;s built-in speech recognition. Buncho
-          does not store your audio; only the resulting text that you submit
-          is saved.
-        </li>
-        <li>
           <strong>Usage and device data:</strong> browser type, device
           information, pages visited, approximate location (derived from IP
           address), performance metrics and error logs, collected through

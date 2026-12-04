@@ -41,7 +41,6 @@ export default function robots() {
           '/api/',
           '/dashboard',
           '/admin',
-          '/jobs',
           '/billing',
           '/settings',
           // Internal search results and login redirects are endless URL variations with no search value

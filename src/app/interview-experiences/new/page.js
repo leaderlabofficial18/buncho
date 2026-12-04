@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getOrCreateUser } from '@/lib/user';
-import { BackLink } from '@/components/jobs/ui';
+import { BackLink } from '@/components/ui';
 import ExperienceForm from '@/components/experiences/ExperienceForm';
 
 export const metadata = { title: 'Share your interview experience', robots: { index: false, follow: false } };

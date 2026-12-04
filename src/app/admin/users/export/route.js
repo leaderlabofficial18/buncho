@@ -22,7 +22,7 @@ export async function GET(request) {
   const now = new Date();
   const rows = await loadUsers({ where: buildWhere(params, now), sort: params.sort, take: MAX_ROWS });
 
-  const header = ['Name', 'Email', 'Joined (ISO)', 'Plan', 'Pro until (ISO)', 'Problems solved', 'Problems tried', 'Last active (ISO)', 'Paid orders', 'Total paid (INR)', 'Roles', 'Mock attempts'];
+  const header = ['Name', 'Email', 'Joined (ISO)', 'Plan', 'Pro until (ISO)', 'Problems solved', 'Problems tried', 'Last active (ISO)', 'Paid orders', 'Total paid (INR)'];
   const lines = [header.map(cell).join(',')];
   for (const u of rows) {
     lines.push(
@@ -37,8 +37,6 @@ export async function GET(request) {
         u.lastActive ? u.lastActive.toISOString() : '',
         u.paidOrders,
         (u.paidPaise / 100).toFixed(2),
-        u.roles,
-        u.mocks,
       ]
         .map(cell)
         .join(','),

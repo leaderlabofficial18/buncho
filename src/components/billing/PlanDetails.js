@@ -4,9 +4,6 @@ import { Check } from '@/components/icons';
 
 const PERKS = [
   'Pro-only system design and case study questions',
-  'Multiple role preparation plans',
-  'Unlimited mock assessment attempts while subscribed',
-  'Assessment history and score comparisons',
   'Company-wise question insights',
   'Question frequency data',
   'Advanced preparation and revision features',

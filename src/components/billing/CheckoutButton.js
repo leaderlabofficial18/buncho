@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { previewPrice, startCheckout } from '@/app/billing-actions';
 import Spinner from '@/components/Spinner';
-import { ctaBtn } from '@/components/jobs/ui';
+import { ctaBtn } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
 import { payWithRazorpay } from '@/lib/razorpay-client';
 import CurrencyDialog from './CurrencyDialog';

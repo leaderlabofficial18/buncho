@@ -7,7 +7,7 @@ import { Close, Menu } from './icons';
 
 const GOLD = 'border border-amber-400/40 bg-amber-400/20 text-amber-800 hover:bg-amber-400/30 dark:border-amber-300/25 dark:bg-amber-300/10 dark:text-amber-300';
 
-// Hamburger in the top navbar (phones only). Holds the pages that are not in the bottom bar, such as Job prep and Admin.
+// Hamburger in the top navbar (phones only). Holds the pages that are not in the bottom bar, such as Admin.
 // links: [{ href, label }]
 // premium: gold hamburger for Pro members
 export default function MobileMenu({ links, premium = false }) {

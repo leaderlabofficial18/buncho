@@ -4,8 +4,6 @@ import { Check } from '@/components/icons';
 
 const PRO_PERKS = [
   'Pro-only system design and case study questions',
-  'Multiple role preparation plans',
-  'Unlimited mock assessments',
   'Company-wise question insights',
   'Question frequency data',
   'Advanced revision',
@@ -34,10 +32,7 @@ export default function PlanCard({ ent }) {
   return (
     <Section id="plan-h" title="Your plan" action={{ href: '/pricing', label: 'Upgrade' }}>
       <p className="text-sm font-semibold">Free</p>
-      <ul className="mt-2 space-y-1 text-sm text-muted">
-        <li>Role plans: {ent.roles.used}/{ent.roles.limit}</li>
-        <li>Mock assessments: {Math.min(ent.mocks.used, ent.mocks.limit)}/{ent.mocks.limit}</li>
-      </ul>
+      <p className="mt-2 text-sm text-muted">Access to the free question bank and basic progress tracking.</p>
       <Link href="/pricing" className="mt-4 inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:opacity-90">
         See Pro
       </Link>

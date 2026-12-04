@@ -11,8 +11,6 @@ import ShareCards from '@/components/profile/ShareCards';
 import { attachInsights, getEntitlements } from '@/lib/subscription';
 import PlanCard from '@/components/billing/PlanCard';
 import ProBanner from '@/components/ProBanner';
-import { listJobs } from '@/lib/jobs/progress';
-import JobPrepCard from '@/components/jobs/JobPrepCard';
 import ProfileTiles from '@/components/dashboard/ProfileTiles';
 import Greeting from '@/components/dashboard/Greeting';
 import SavedCard from '@/components/dashboard/SavedCard';
@@ -36,7 +34,7 @@ export default async function DashboardPage() {
   // Stats are needed by both the dashboard and the badges, so fetch them once and share the promise
   const statsPromise = getUserStats(user.id);
 
-  const [bookmarks, stats, jobs, badgeData, dayTopics] = await Promise.all([
+  const [bookmarks, stats, badgeData, dayTopics] = await Promise.all([
     prisma.bookmark.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
@@ -44,7 +42,6 @@ export default async function DashboardPage() {
       include: { problem: { select: { slug: true, title: true, difficulty: true } } },
     }),
     statsPromise,
-    listJobs(user.id),
     statsPromise.then((s) => getUserBadges(user.id, { pro, stats: s })),
     // Topics solved per day, shown in the Activity chart hover card
     getDayTopics(user.id),
@@ -85,14 +82,6 @@ export default async function DashboardPage() {
           </div>
         </div>
       ),
-    },
-    {
-      id: 'jobs',
-      label: 'Job preparation',
-      icon: 'jobs',
-      hint: 'Role-wise prep',
-      summary: jobs.length,
-      content: <JobPrepCard jobs={jobs.slice(0, 3)} />,
     },
     {
       id: 'saved',

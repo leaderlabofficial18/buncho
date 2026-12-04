@@ -147,7 +147,6 @@ export default async function AdminUsersPage({ searchParams }) {
                 <th className="px-3 py-3 font-medium">Plan</th>
                 <th className="px-3 py-3 font-medium">Solved</th>
                 <th className="px-3 py-3 font-medium">Last active</th>
-                <th className="px-3 py-3 font-medium">Roles / mocks</th>
                 <th className="px-4 py-3 text-right font-medium">Paid</th>
               </tr>
             </thead>
@@ -204,9 +203,6 @@ export default async function AdminUsersPage({ searchParams }) {
                       ) : (
                         <span className="text-xs text-muted">No activity</span>
                       )}
-                    </td>
-                    <td className="px-3 py-3 tabular-nums">
-                      {u.roles} <span className="text-muted">/</span> {u.mocks}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {u.paidOrders ? (

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Book, Code, Database, Grid, Users, FileText } from '../icons';
+import { Book, Code, Database, Grid, Users } from '../icons';
 import SavedPopup from '../saved/SavedPopup';
 
 const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
@@ -10,7 +10,7 @@ const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
 /**
  * Floating icon-only navigation pill for the /problems pages (desktop, lg and up).
  * - Top group: the question types (AI/ML, HR, SQL, Core), the active one is highlighted.
- * - Divider, then shortcuts: Dashboard, Saved for later, Job prep.
+ * - Divider, then shortcuts: Dashboard, Saved for later.
  * - Hover or keyboard focus on an icon shows its label in a tooltip to the right.
  *
  * items: [{ key, label, href, count }] (same items the shell receives)
@@ -18,7 +18,6 @@ const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
 const SHORTCUTS = [
   { href: '/dashboard', label: 'Dashboard', Icon: Grid },
   { href: '/dashboard#saved', label: 'Saved for later', saved: true },
-  { href: '/jobs', label: 'Job prep', Icon: FileText },
 ];
 
 function RailLink({ href, label, hint, on, children }) {
