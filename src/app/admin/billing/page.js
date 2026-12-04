@@ -283,7 +283,7 @@ export default async function AdminBillingPage({ searchParams }) {
               </label>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="lg:col-span-2">
-                  <label htmlFor="offerLabel" className={label}>Badge text on the pricing page (optional)</label>
+                  <label htmlFor="offerLabel" className={label}>Offer text (shown on the pricing page and the top banner)</label>
                   <input id="offerLabel" name="offerLabel" defaultValue={settings.offerLabel} maxLength={60} placeholder="Diwali offer: 30% off" className={`${input} mt-1.5`} />
                 </div>
                 <div>

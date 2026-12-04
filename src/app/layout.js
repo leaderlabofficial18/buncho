@@ -10,6 +10,7 @@ import RouteProgress from '@/components/RouteProgress';
 import ViewerProvider from '@/components/ViewerProvider';
 import { clerkAppearance } from '@/lib/clerk-appearance';
 import { GoogleAnalytics } from '@next/third-parties/google'
+import OfferBanner from '@/components/OfferBanner';
 import {
   SITE_NAME,
   SITE_TAGLINE,
@@ -152,6 +153,7 @@ export default function RootLayout({ children }) {
           {/* Knows who is signed in (in the browser), so the layout itself never needs the server to ask. That keeps
               public pages cacheable. Navbar and footer read it. */}
           <ViewerProvider>
+            <OfferBanner />
             <Navbar />
 
             <main id="main" className="flex-1">
