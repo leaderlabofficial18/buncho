@@ -1,8 +1,11 @@
 import CategoryPage, { categoryMetadata } from '@/components/CategoryPage';
 
-export const generateMetadata = ({ searchParams }) => categoryMetadata('core', searchParams);
+// CACHED page, identical for every visitor. Rebuilt hourly (live banners) and whenever an admin saves a document.
+// Visitor-specific parts come from /api/problems/list-state in the browser.
+export const revalidate = 3600;
 
-// Same list as AI, HR and SQL: topics (document tabs: Java, DBMS, CN, OS) with their questions.
-export default function CoreProblemsPage({ searchParams }) {
-  return <CategoryPage category="core" searchParams={searchParams} />;
+export const generateMetadata = () => categoryMetadata('core');
+
+export default function CoreProblemsPage() {
+  return <CategoryPage category="core" />;
 }

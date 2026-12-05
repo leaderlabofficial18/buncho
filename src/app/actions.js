@@ -21,10 +21,8 @@ async function getProblemStub(problemId) {
 }
 
 function refresh() {
-  revalidatePath('/problems');
-  revalidatePath('/problems/hr');
-  revalidatePath('/problems/sql');
-  revalidatePath('/problems/core');
+  // The question lists (/problems, /problems/hr, ...) are cached pages that do not hold anyone's progress (the browser
+  // loads that), so a tick must NOT rebuild them. Only the dashboard shows the user's numbers on the server.
   revalidatePath('/dashboard');
 }
 

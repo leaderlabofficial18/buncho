@@ -1,6 +1,3 @@
-
-
-
 import { NextResponse } from 'next/server';
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
@@ -23,17 +20,12 @@ export default clerkMiddleware(async (auth, req) => {
   return NextResponse.redirect(login);
 });
 
-// Runs only where the SERVER needs the signed-in user. Public cacheable pages (question pages, docs pages,
-// interview experiences, terms, privacy, home, sitemap, robots, opengraph-image, badge) are excluded.
+// Runs only where the SERVER needs the signed-in user. Public cacheable pages (question lists, question pages, docs
+// pages, interview experiences, terms, privacy, home, sitemap, robots, opengraph-image, badge) are excluded.
 export const config = {
   matcher: [
     '/pricing',
     '/challenges',
-    '/problems',
-    '/problems/ai',
-    '/problems/hr',
-    '/problems/sql',
-    '/problems/core',
     '/dashboard/:path*',
     '/admin/:path*',
     '/billing/:path*',

@@ -1,7 +1,11 @@
 import CategoryPage, { categoryMetadata } from '@/components/CategoryPage';
 
-export const generateMetadata = ({ searchParams }) => categoryMetadata('hr', searchParams);
+// CACHED page, identical for every visitor. Rebuilt hourly (live banners) and whenever an admin saves a document.
+// Visitor-specific parts come from /api/problems/list-state in the browser.
+export const revalidate = 3600;
 
-export default function HrProblemsPage({ searchParams }) {
-  return <CategoryPage category="hr" searchParams={searchParams} />;
+export const generateMetadata = () => categoryMetadata('hr');
+
+export default function HrProblemsPage() {
+  return <CategoryPage category="hr" />;
 }

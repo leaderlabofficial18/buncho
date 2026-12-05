@@ -1,17 +1,15 @@
 import DocQuestionList from '@/components/docs/DocQuestionList';
+import { ListStateProvider, LivePace, LiveProgress, SignedInOnly } from '@/components/docs/ListState';
 import ProblemsShell from '@/components/ProblemsShell';
-import { ProgressCard } from '@/components/ProblemStats';
 import PromoSection from '@/components/PromoSection';
-import PacePlanner from '@/components/PacePlanner';
-import { getCategoryCounts, getUserStats, parseFilters } from '@/lib/problems';
-import { isAdmin } from '@/lib/admin';
-import { CATEGORIES } from '@/lib/categories';
-import { getOrCreateUser } from '@/lib/user';
+import { prisma } from '@/lib/prisma';
+import { getCategoryCounts, getUserStats } from '@/lib/problems';
+import { CATEGORIES, topicCategoryWhere } from '@/lib/categories';
+import { getDocQuestions } from '@/lib/docs/store';
 import { getLiveAds } from '@/lib/ads';
 import SavedPopup from '@/components/saved/SavedPopup';
 import JsonLd from '@/components/JsonLd';
-import { getDocQuestions } from '@/lib/docs/store';
-import { buildMetadata, collectionPageJsonLd, breadcrumbJsonLd, graph, hasActiveFilters } from '@/lib/seo';
+import { buildMetadata, collectionPageJsonLd, breadcrumbJsonLd, graph } from '@/lib/seo';
 
 const COPY = {
   ai: {
@@ -44,45 +42,33 @@ const COPY = {
   },
 };
 
-/** generateMetadata for /problems, /problems/ai, /problems/hr, /problems/sql and /problems/core */
-export async function categoryMetadata(category, searchParams) {
+/**
+ * generateMetadata for /problems, /problems/hr, /problems/sql and /problems/core.
+ * The same for every URL on purpose: ?topic=<slug> is handled in the browser, so the page can be cached.
+ */
+export function categoryMetadata(category) {
   const copy = COPY[category];
-  const path = CATEGORIES[category].path;
-  const filters = parseFilters(await searchParams);
-  // /problems?topic=<slug>: a shareable page for one topic, indexable when the topic exists
-  if (filters.topic && !hasActiveFilters(filters, { ignoreTopic: true })) {
-    const topic = (await getDocQuestions(category)).find((t) => t.slug === filters.topic);
-    if (topic) {
-      return buildMetadata({
-        title: `${topic.name} Interview Questions`,
-        description: `${topic.questions.length} ${topic.name} interview questions. Read each question and practise your answer in your own words.`,
-        path: `${path}?topic=${encodeURIComponent(topic.slug)}`,
-      });
-    }
-  }
-  if (hasActiveFilters(filters)) {
-    return buildMetadata({ title: copy.metaTitle, description: copy.metaDescription, path, noindex: true });
-  }
-  const page = filters.page;
-  return buildMetadata({
-    title: page > 1 ? `${copy.metaTitle} (Page ${page})` : copy.metaTitle,
-    description: copy.metaDescription,
-    path: page > 1 ? `${path}?page=${page}` : path,
-  });
+  return buildMetadata({ title: copy.metaTitle, description: copy.metaDescription, path: CATEGORIES[category].path });
 }
 
-/** The full list page for one category: sidebar shell + pace/saved row + stats + filters + list. */
-export default async function CategoryPage({ category, searchParams }) {
+/**
+ * The list page for one category. It is CACHED and identical for every visitor (the page files set `revalidate`, and
+ * an admin saving a document refreshes it), so it does not look at cookies, the signed-in user or the query string.
+ * Ticks, progress, Pro insights and the admin links are filled in by the browser (components/docs/ListState.js).
+ */
+export default async function CategoryPage({ category }) {
   const copy = COPY[category];
   const cat = CATEGORIES[category];
-  const filters = parseFilters(await searchParams);
-  const user = await getOrCreateUser();
-  const [stats, ads, counts] = await Promise.all([
-    getUserStats(user?.id ?? null, category),
+  const [topics, rows, stats, ads, counts] = await Promise.all([
+    getDocQuestions(category),
+    // Problem rows only exist to carry progress; they mirror the document (see lib/docs/store.js)
+    prisma.problem.findMany({ where: { published: true, topic: topicCategoryWhere(category) }, select: { id: true, slug: true } }),
+    getUserStats(null, category), // the totals only; the visitor's own numbers come from the browser
     getLiveAds(), // the sponsor banners show on every category (AI/ML, HR, SQL and Core)
     getCategoryCounts(),
   ]);
-  const params = {};
+  const idBySlug = new Map(rows.map((r) => [r.slug, r.id]));
+  const base = { total: stats.total, solved: 0, byDifficulty: stats.byDifficulty, streak: 0 };
   const result = { items: [], page: 1, total: stats.total };
 
   const jsonLd = graph(
@@ -109,28 +95,32 @@ export default async function CategoryPage({ category, searchParams }) {
   }));
 
   return (
-    <ProblemsShell items={navItems} params={params}>
+    <ProblemsShell items={navItems}>
       <JsonLd data={jsonLd} />
 
       {/* Not shown on screen, but kept so the page still has its H1 for search engines and screen readers */}
       <h1 className="sr-only">{copy.h1}</h1>
 
-      {/* Pace planner with the Saved shortcut beside it */}
-      <div className="flex items-stretch gap-2.5">
-        <div className="min-w-0 flex-1">
-          <PacePlanner remaining={Math.max(0, stats.total - stats.solved)} total={stats.total} signedIn={Boolean(user)} />
+      <ListStateProvider category={category} slugs={topics.map((t) => t.slug)}>
+        {/* Pace planner with the Saved shortcut beside it */}
+        <div className="flex items-stretch gap-2.5">
+          <div className="min-w-0 flex-1">
+            <LivePace base={base} />
+          </div>
+          <SignedInOnly>
+            <SavedPopup variant="bar" />
+          </SignedInOnly>
         </div>
-        {user && <SavedPopup variant="bar" />}
-      </div>
 
-      <section aria-label="Your stats" className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 md:grid-cols-[2fr_3fr]">
-        <ProgressCard stats={stats} signedIn={Boolean(user)} />
-        <PromoSection ads={ads} />
-      </section>
+        <section aria-label="Your stats" className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 md:grid-cols-[2fr_3fr]">
+          <LiveProgress base={base} />
+          <PromoSection ads={ads} />
+        </section>
 
-      <div className="mt-6 sm:mt-8">
-        <DocQuestionList category={category} userId={user?.id ?? null} admin={isAdmin(user)} topicSlug={filters.topic} />
-      </div>
+        <div className="mt-6 sm:mt-8">
+          <DocQuestionList category={category} topics={topics} idBySlug={idBySlug} />
+        </div>
+      </ListStateProvider>
     </ProblemsShell>
   );
 }

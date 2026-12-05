@@ -1,8 +1,11 @@
 import CategoryPage, { categoryMetadata } from '@/components/CategoryPage';
 
-// Same list as /problems (its canonical URL), so nobody is redirected.
-export const generateMetadata = ({ searchParams }) => categoryMetadata('ai', searchParams);
+// CACHED page, identical for every visitor. Rebuilt hourly (live banners) and whenever an admin saves a document.
+// Visitor-specific parts come from /api/problems/list-state in the browser.
+export const revalidate = 3600;
 
-export default function AiProblemsPage({ searchParams }) {
-  return <CategoryPage category="ai" searchParams={searchParams} />;
+export const generateMetadata = () => categoryMetadata('ai');
+
+export default function AiProblemsPage() {
+  return <CategoryPage category="ai" />;
 }
