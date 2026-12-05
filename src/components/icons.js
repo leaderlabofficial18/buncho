@@ -18,6 +18,9 @@ export const Bookmark = ({ filled, ...p }) => (
 export const Check = (p) => (
   <svg {...base} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
+export const Download = (p) => (
+  <svg {...base} {...p}><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14" /></svg>
+);
 export const Lock = (p) => (
   <svg {...base} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
 );

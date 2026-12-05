@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CATEGORIES, problemHref } from '@/lib/categories';
 import { ProBadge } from '@/components/ProBadge';
 import DifficultyBadge from '@/components/DifficultyBadge';
+import DownloadPdf from './DownloadPdf';
 import { AdminOnly, AskedCell, CompaniesCell, DoneCount, InsightsLine, ProLock, RowTick, TopicChips, TopicSection } from './ListState';
 
 // The list on /problems, /problems/hr, /problems/sql and /problems/core: topics (the tabs of the document) with their
@@ -44,7 +45,10 @@ export default function DocQuestionList({ category, topics, idBySlug }) {
                 <h2 className="font-semibold">
                   <Link href={`/docs/${category}/${t.slug}`} prefetch={false} className="hover:text-accent">{t.name}</Link>
                 </h2>
-                <DoneCount ids={t.questions.map((q) => q.id)} />
+                <div className="flex items-center gap-3">
+                  <DoneCount ids={t.questions.map((q) => q.id)} />
+                  <DownloadPdf topicSlug={t.slug} topicName={t.name} />
+                </div>
               </header>
               {/* Column names (wide lists only) */}
               <div className="hidden items-center gap-3 border-b border-line px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted @xl:flex">

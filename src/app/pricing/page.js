@@ -12,7 +12,7 @@ import { buildMetadata } from '@/lib/seo';
 
 export const metadata = buildMetadata({
   title: 'Pricing',
-  description: 'Start free with the free question bank. Upgrade to Buncho Pro for Pro-only questions, company-wise insights and question frequency data.',
+  description: 'Start free with the free question bank. Upgrade to Buncho Pro for Pro-only questions, company-wise insights, question frequency data and PDF downloads.',
   path: '/pricing',
 });
 
@@ -25,6 +25,7 @@ const PRO = [
   'Pro-only questions: in-depth system design and case study scenarios',
   'Company-wise question insights',
   'Question frequency data',
+  'Download every topic as a PDF, questions with answers',
   'Advanced preparation and revision features',
 ];
 
@@ -67,7 +68,7 @@ export default async function PricingPage() {
             Start free. <Gradient>Upgrade when you&rsquo;re ready.</Gradient>
           </h1>
           <p className="mt-3 max-w-2xl text-base text-muted">
-            Try Buncho with the free question bank. Upgrade for Pro-only questions and interview insights.
+            Try Buncho with the free question bank. Upgrade for Pro-only questions, interview insights and PDF downloads.
           </p>
         </div>
       </Hero>
@@ -81,7 +82,7 @@ export default async function PricingPage() {
           <p className="mt-1 text-sm text-muted">Try Buncho before paying</p>
           <ul className="mt-5 space-y-3 border-t border-line pt-5">
             {FREE.map((f) => <Item key={f}>{f}</Item>)}
-            <Item locked>Pro-only questions and insights require Pro</Item>
+            <Item locked>Pro-only questions, insights and PDF downloads require Pro</Item>
           </ul>
           {!user && (
             <Link href="/register" className="mt-6 inline-flex w-full items-center justify-center rounded-full border border-line px-5 py-3 text-sm font-semibold transition-colors hover:border-muted">
@@ -150,7 +151,7 @@ export default async function PricingPage() {
       </div>
 
       <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted">
-        Each payment gives {period} of Pro and does not renew automatically. Your answers and progress are kept if Pro ends. You just lose access to Pro-only questions and insights.
+        Each payment gives {period} of Pro and does not renew automatically. Your answers and progress are kept if Pro ends. You just lose access to Pro-only questions, insights and PDF downloads.
       </p>
     </div>
   );

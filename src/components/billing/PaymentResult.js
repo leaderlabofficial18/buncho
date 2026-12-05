@@ -113,7 +113,7 @@ const COPY = {
   pending: { badge: 'Confirming', title: 'Confirming your payment', sub: 'We are waiting for your bank. UPI and card payments can take a minute. If money was deducted, Pro switches on by itself, so you do not need to pay again.' },
 };
 
-const PERKS = ['Pro-only questions', 'Company insights', 'Question frequency data'];
+const PERKS = ['Pro-only questions', 'Company insights', 'Question frequency data', 'PDF downloads'];
 const TIPS = ['Try UPI or a different card', 'Check the card is enabled for online payments', 'Pay in the other currency instead'];
 
 function Icon({ state }) {

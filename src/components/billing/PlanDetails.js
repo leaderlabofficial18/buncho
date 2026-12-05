@@ -6,6 +6,7 @@ const PERKS = [
   'Pro-only system design and case study questions',
   'Company-wise question insights',
   'Question frequency data',
+  'PDF download of every topic with answers',
   'Advanced preparation and revision features',
 ];
 
