@@ -1,12 +1,11 @@
 import Link from 'next/link';
-import { CATEGORIES, problemHref } from '@/lib/categories';
-import { ProBadge } from '@/components/ProBadge';
-import DifficultyBadge from '@/components/DifficultyBadge';
+import { CATEGORIES } from '@/lib/categories';
 import DownloadPdf from './DownloadPdf';
-import { AdminOnly, AskedCell, CompaniesCell, DoneCount, InsightsLine, ProLock, RowTick, TopicChips, TopicSection } from './ListState';
+import { AdminOnly, DoneCount, QuestionPopover, RowTick, TopicChips, TopicSection } from './ListState';
 
 // The list on /problems, /problems/hr, /problems/sql and /problems/core: topics (the tabs of the document) with their
-// questions one under another. A question links to its own page (the question).
+// questions one under another. Questions have no page of their own: hovering or clicking one opens a small card with
+// its level, how often it is asked and the companies (see QuestionPopover in ./ListState).
 //
 // This component is CACHED together with its page and is identical for every visitor, so it must not know who is
 // looking. It never receives the Pro values (companies, asked %): those, the ticks and the admin link are filled in by
@@ -40,42 +39,22 @@ export default function DocQuestionList({ category, topics, idBySlug }) {
       <div className="space-y-5">
         {topics.map((t) => (
           <TopicSection key={t.slug} slug={t.slug}>
-            <section id={`topic-${t.slug}`} className="@container scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface">
-              <header className="flex items-center justify-between gap-3 border-b border-line bg-surface-2/60 px-4 py-3">
-                <h2 className="font-semibold">
-                  <Link href={`/docs/${category}/${t.slug}`} prefetch={false} className="hover:text-accent">{t.name}</Link>
-                </h2>
+            {/* No overflow-hidden here: the question card has to be able to open below the last row */}
+            <section id={`topic-${t.slug}`} className="scroll-mt-24 rounded-2xl border border-line bg-surface">
+              <header className="flex items-center justify-between gap-3 rounded-t-2xl border-b border-line bg-surface-2/60 px-4 py-3">
+                <h2 className="font-semibold">{t.name}</h2>
                 <div className="flex items-center gap-3">
                   <DoneCount ids={t.questions.map((q) => q.id)} />
                   <DownloadPdf topicSlug={t.slug} topicName={t.name} />
                 </div>
               </header>
-              {/* Column names (wide lists only) */}
-              <div className="hidden items-center gap-3 border-b border-line px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted @xl:flex">
-                <span className="w-7 shrink-0" />
-                <span className="min-w-0 flex-1">Question</span>
-                <span className="w-44 shrink-0">Company</span>
-                <span className="w-20 shrink-0">Asked</span>
-                <span className="w-16 shrink-0">Level</span>
-                <span className="w-7 shrink-0" />
-              </div>
               <ol>
                 {t.questions.map((q, i) => (
-                  <li key={q.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0 hover:bg-surface-2/40">
+                  <li key={q.id} id={q.id} className="flex scroll-mt-28 items-center gap-3 border-b border-line px-4 py-2.5 last:rounded-b-2xl last:border-b-0 hover:bg-surface-2/40">
                     <span className="w-7 shrink-0 text-right text-xs tabular-nums text-muted">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <Link href={problemHref(q.id, t.slug)} prefetch={false} className="flex min-w-0 items-center gap-2 text-sm hover:text-accent">
-                        <span className="min-w-0">{q.title}</span>
-                        {q.pro && <ProBadge className="shrink-0" />}
-                        {q.pro && <ProLock />}
-                      </Link>
-                      {/* Narrow lists: the level, and the two Pro values, go on one line under the title */}
-                      {q.difficulty && <span className="mt-1 inline-block @xl:hidden"><DifficultyBadge difficulty={q.difficulty} plain /></span>}
-                      <InsightsLine slug={q.id} />
+                      <QuestionPopover slug={q.id} title={q.title} difficulty={q.difficulty} pro={q.pro} />
                     </div>
-                    <span className="hidden w-44 shrink-0 @xl:block"><CompaniesCell slug={q.id} /></span>
-                    <span className="hidden w-20 shrink-0 @xl:block"><AskedCell slug={q.id} /></span>
-                    <span className="hidden w-16 shrink-0 @xl:block">{q.difficulty ? <DifficultyBadge difficulty={q.difficulty} plain /> : <span className="text-xs text-muted">–</span>}</span>
                     <RowTick problemId={idBySlug.get(q.id) ?? null} slug={q.id} />
                   </li>
                 ))}

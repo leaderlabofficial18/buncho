@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, createContext, useContext, useEffect, useState } from 'react';
+import { Suspense, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useViewer } from '@/components/ViewerProvider';
 import { ProgressCard } from '@/components/ProblemStats';
 import PacePlanner from '@/components/PacePlanner';
-import { Companies, Frequency, InsightsInline } from '@/components/Insights';
+import { Companies, Frequency, InsightsInline, LockMark } from '@/components/Insights';
 import { Lock } from '@/components/icons';
+import DifficultyBadge from '@/components/DifficultyBadge';
+import { ProBadge } from '@/components/ProBadge';
 import RowCheck from './RowCheck';
 
 // The question lists (/problems, /problems/hr, /problems/sql, /problems/core) are CACHED pages that are identical for
@@ -119,6 +121,129 @@ export function InsightsLine({ slug }) {
   const ins = insightsFor(state, slug);
   if (!ins) return null;
   return <InsightsInline pro problem={{ askedByCompanies: ins.c, askedFrequency: ins.a }} className="mt-1 @xl:hidden" />;
+}
+
+/**
+ * The question in a list row. It has no page of its own (there is no answer), so hovering it or clicking it opens a
+ * small card with its details: level, how often it is asked and the companies that asked it.
+ *  - Level is public. Asked % and companies are Pro insights: Pro visitors and admins get them from
+ *    /api/problems/list-state, everybody else sees a lock with a link to the plans.
+ *  - Mouse: opens on hover. Click (or tap) pins it open; click elsewhere or press Esc to close.
+ */
+export function QuestionPopover({ slug, title, difficulty = null, pro = false }) {
+  const { state } = useListState();
+  const ins = insightsFor(state, slug);
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const wrap = useRef(null);
+  const timer = useRef(null);
+  const id = useId();
+  const open = hover || pinned;
+
+  const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+  const enter = () => {
+    if (!canHover()) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setHover(true), 120);
+  };
+  const leave = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setHover(false), 150);
+  };
+  const close = () => {
+    clearTimeout(timer.current);
+    setPinned(false);
+    setHover(false);
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (!wrap.current?.contains(e.target)) close();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const label = 'text-[0.7rem] font-medium uppercase tracking-wide text-muted';
+
+  return (
+    <div ref={wrap} className="relative min-w-0" onMouseEnter={enter} onMouseLeave={leave}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => (pinned ? close() : setPinned(true))}
+        className="flex min-w-0 items-center gap-2 text-left text-sm hover:text-accent"
+      >
+        <span className="min-w-0">{title}</span>
+        {pro && <ProBadge className="shrink-0" />}
+        {pro && <ProLock />}
+      </button>
+
+      {open && (
+        <div id={id} role="dialog" aria-label="Question details" className="absolute left-0 top-full z-30 w-[min(22rem,calc(100vw-6rem))] pt-2">
+          <div className="rounded-xl border border-line bg-surface p-3.5 shadow-xl">
+            <p className="text-sm font-semibold leading-snug">{title}</p>
+            <dl className="mt-3 space-y-3">
+              <div>
+                <dt className={label}>Level</dt>
+                <dd className="mt-1 text-sm">{difficulty ? <DifficultyBadge difficulty={difficulty} dot /> : <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className={label}>Asked in interviews</dt>
+                <dd className="mt-1 text-sm">
+                  {!ins ? (
+                    <LockMark linkLock />
+                  ) : ins.a === null || ins.a === undefined ? (
+                    <span className="text-muted">No data yet</span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <span className="font-semibold tabular-nums">{ins.a}%</span>
+                      <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-line/70">
+                        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, ins.a))}%` }} />
+                      </span>
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className={label}>Companies</dt>
+                <dd className="mt-1 text-sm">
+                  {!ins ? (
+                    <LockMark linkLock />
+                  ) : ins.c.length ? (
+                    <span className="flex flex-wrap gap-1">
+                      {ins.c.map((n) => (
+                        <span key={n} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium">{n}</span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="text-muted">No data yet</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {!ins && (
+              <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
+                How often a question is asked, and by which companies, is part of{' '}
+                <Link href="/pricing" prefetch={false} className="font-medium text-accent hover:underline">Buncho Pro</Link>.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function DoneCount({ ids }) {

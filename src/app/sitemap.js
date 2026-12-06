@@ -1,6 +1,5 @@
 import { prisma } from '@/lib/prisma';
 import { SITE_URL } from '@/lib/seo';
-import { problemHref } from '@/lib/categories';
 import { getAllExperiences } from '@/lib/interview-experiences';
 
 // Rebuilt at most once an hour, so new problems show up without hitting the database on every crawl.
@@ -32,14 +31,7 @@ export default async function sitemap() {
   ];
 
   try {
-    const [questions, profiles] = await Promise.all([
-      // One entry per FREE question page (/problems/<slug>). Pro-only pages only show a teaser,
-      // which Google treats as thin content, so they stay out of the sitemap.
-      prisma.problem.findMany({
-        where: { published: true, proOnly: false },
-        select: { slug: true, updatedAt: true, topic: { select: { slug: true } } },
-        orderBy: { updatedAt: 'desc' },
-      }),
+    const [profiles] = await Promise.all([
       // Public profiles with at least one solved problem (empty profiles are noindex, so keep them out)
       prisma.user.findMany({
         where: { username: { not: null }, profilePublic: true, showStats: true, progress: { some: { status: 'COMPLETED' } } },
@@ -48,15 +40,6 @@ export default async function sitemap() {
         take: 500,
       }),
     ]);
-
-    questions.forEach((q) => {
-      entries.push({
-        url: `${SITE_URL}${problemHref(q.slug, q.topic.slug)}`,
-        lastModified: q.updatedAt,
-        changeFrequency: 'monthly',
-        priority: 0.7,
-      });
-    });
 
     profiles.forEach((u) => {
       entries.push({ url: `${SITE_URL}/user/${u.username}`, lastModified: u.updatedAt, changeFrequency: 'weekly', priority: 0.3 });

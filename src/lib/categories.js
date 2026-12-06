@@ -64,5 +64,8 @@ export function topicCategoryWhere(category) {
 /** The document tab for a topic, e.g. /docs/ai/python-basics */
 export const docHref = (topicSlug) => `/docs/${categoryOf(topicSlug)}/${topicSlug}`;
 
-/** Page URL for one question: its place in the document. A question's slug is its heading anchor. */
-export const problemHref = (slug, topicSlug) => `${CATEGORIES[categoryOf(topicSlug)].path}/${slug}`;
+/**
+ * Where a question lives. Questions have no page of their own (there is no answer to show), so this is the list page
+ * of its category, filtered to its topic and scrolled to the question (its slug is the row's anchor).
+ */
+export const problemHref = (slug, topicSlug) => `${CATEGORIES[categoryOf(topicSlug)].path}?topic=${encodeURIComponent(topicSlug)}#${slug}`;
