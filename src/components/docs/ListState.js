@@ -125,17 +125,34 @@ export function InsightsLine({ slug }) {
 }
 
 /**
- * The question in a list row. It has no page of its own (there is no answer), so clicking (or tapping) it opens a
- * pop-up over a blurred page with its details: level, how often it is asked and the companies that asked it.
+ * The question in a list row. It has no page of its own (there is no answer), so it opens a pop-up over a blurred page
+ * with its details: level, how often it is asked and the companies that asked it.
+ *  - Mouse: resting on the question for a moment opens it. Clicking opens it at once. Taps (phones) open it too.
  *  - Level is public. Asked % and companies are Pro insights: Pro visitors and admins get them from
  *    /api/problems/list-state, everybody else sees a lock and a button to the plans.
  *  - Close it with the X, a click outside the card, or Esc.
  */
+const HOVER_DELAY = 350; // ms the mouse has to rest on a question before the pop-up opens (so passing over rows does nothing)
+const QUIET_AFTER_CLOSE = 700; // ms after a pop-up closes in which hovering opens nothing: the row under the mouse "re-enters" when it goes away
+let closedAt = 0; // shared by every row
+
 export function QuestionPopover({ slug, title, difficulty = null, pro = false }) {
   const { state } = useListState();
   const ins = insightsFor(state, slug);
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
+  const timer = useRef(null);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const onEnter = () => {
+    if (open || Date.now() - closedAt < QUIET_AFTER_CLOSE || !window.matchMedia('(hover: hover)').matches) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(true), HOVER_DELAY);
+  };
+  const onLeave = () => {
+    clearTimeout(timer.current);
+  };
 
   return (
     <>
@@ -144,14 +161,31 @@ export function QuestionPopover({ slug, title, difficulty = null, pro = false })
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onMouseEnter={onEnter}
+        onMouseLeave={onLeave}
+        onClick={() => {
+          clearTimeout(timer.current);
+          setOpen(true);
+        }}
         className="flex min-w-0 items-center gap-2 text-left text-sm hover:text-accent"
       >
         <span className="min-w-0">{title}</span>
         {pro && <ProBadge className="shrink-0" />}
         {pro && <ProLock />}
       </button>
-      {open && <QuestionModal title={title} difficulty={difficulty} pro={pro} ins={ins} returnRef={trigger} onClose={() => setOpen(false)} />}
+      {open && (
+        <QuestionModal
+          title={title}
+          difficulty={difficulty}
+          pro={pro}
+          ins={ins}
+          returnRef={trigger}
+          onClose={() => {
+            closedAt = Date.now();
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }
