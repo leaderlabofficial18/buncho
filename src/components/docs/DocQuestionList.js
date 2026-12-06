@@ -4,7 +4,7 @@ import DownloadPdf from './DownloadPdf';
 import { AdminOnly, DoneCount, QuestionPopover, RowTick, TopicChips, TopicSection } from './ListState';
 
 // The list on /problems, /problems/hr, /problems/sql and /problems/core: topics (the tabs of the document) with their
-// questions one under another. Questions have no page of their own: hovering or clicking one opens a small card with
+// questions one under another. Questions have no page of their own: clicking one opens a pop-up with
 // its level, how often it is asked and the companies (see QuestionPopover in ./ListState).
 //
 // This component is CACHED together with its page and is identical for every visitor, so it must not know who is

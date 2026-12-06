@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Suspense, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useViewer } from '@/components/ViewerProvider';
 import { ProgressCard } from '@/components/ProblemStats';
@@ -124,125 +125,149 @@ export function InsightsLine({ slug }) {
 }
 
 /**
- * The question in a list row. It has no page of its own (there is no answer), so hovering it or clicking it opens a
- * small card with its details: level, how often it is asked and the companies that asked it.
+ * The question in a list row. It has no page of its own (there is no answer), so clicking (or tapping) it opens a
+ * pop-up over a blurred page with its details: level, how often it is asked and the companies that asked it.
  *  - Level is public. Asked % and companies are Pro insights: Pro visitors and admins get them from
- *    /api/problems/list-state, everybody else sees a lock with a link to the plans.
- *  - Mouse: opens on hover. Click (or tap) pins it open; click elsewhere or press Esc to close.
+ *    /api/problems/list-state, everybody else sees a lock and a button to the plans.
+ *  - Close it with the X, a click outside the card, or Esc.
  */
 export function QuestionPopover({ slug, title, difficulty = null, pro = false }) {
   const { state } = useListState();
   const ins = insightsFor(state, slug);
-  const [hover, setHover] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const wrap = useRef(null);
-  const timer = useRef(null);
-  const id = useId();
-  const open = hover || pinned;
-
-  const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
-  const enter = () => {
-    if (!canHover()) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHover(true), 120);
-  };
-  const leave = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHover(false), 150);
-  };
-  const close = () => {
-    clearTimeout(timer.current);
-    setPinned(false);
-    setHover(false);
-  };
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (!wrap.current?.contains(e.target)) close();
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const label = 'text-[0.7rem] font-medium uppercase tracking-wide text-muted';
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
 
   return (
-    <div ref={wrap} className="relative min-w-0" onMouseEnter={enter} onMouseLeave={leave}>
+    <>
       <button
+        ref={trigger}
         type="button"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => (pinned ? close() : setPinned(true))}
+        onClick={() => setOpen(true)}
         className="flex min-w-0 items-center gap-2 text-left text-sm hover:text-accent"
       >
         <span className="min-w-0">{title}</span>
         {pro && <ProBadge className="shrink-0" />}
         {pro && <ProLock />}
       </button>
+      {open && <QuestionModal title={title} difficulty={difficulty} pro={pro} ins={ins} returnRef={trigger} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
-      {open && (
-        <div id={id} role="dialog" aria-label="Question details" className="absolute left-0 top-full z-30 w-[min(22rem,calc(100vw-6rem))] pt-2">
-          <div className="rounded-xl border border-line bg-surface p-3.5 shadow-xl">
-            <p className="text-sm font-semibold leading-snug">{title}</p>
-            <dl className="mt-3 space-y-3">
-              <div>
-                <dt className={label}>Level</dt>
-                <dd className="mt-1 text-sm">{difficulty ? <DifficultyBadge difficulty={difficulty} dot /> : <span className="text-muted">Not set</span>}</dd>
-              </div>
-              <div>
-                <dt className={label}>Asked in interviews</dt>
-                <dd className="mt-1 text-sm">
-                  {!ins ? (
-                    <LockMark linkLock />
-                  ) : ins.a === null || ins.a === undefined ? (
-                    <span className="text-muted">No data yet</span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      <span className="font-semibold tabular-nums">{ins.a}%</span>
-                      <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-line/70">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, ins.a))}%` }} />
-                      </span>
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className={label}>Companies</dt>
-                <dd className="mt-1 text-sm">
-                  {!ins ? (
-                    <LockMark linkLock />
-                  ) : ins.c.length ? (
-                    <span className="flex flex-wrap gap-1">
-                      {ins.c.map((n) => (
-                        <span key={n} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium">{n}</span>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="text-muted">No data yet</span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-            {!ins && (
-              <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
-                How often a question is asked, and by which companies, is part of{' '}
-                <Link href="/pricing" prefetch={false} className="font-medium text-accent hover:underline">Buncho Pro</Link>.
-              </p>
+function QuestionModal({ title, difficulty, pro, ins, returnRef, onClose }) {
+  const [shown, setShown] = useState(false); // drives the fade / scale-in
+  const closeBtn = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(true));
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden'; // the page behind does not scroll
+    closeBtn.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const back = returnRef.current;
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', onKey);
+      back?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = 'text-[0.7rem] font-semibold uppercase tracking-wider text-muted';
+  const tile = 'rounded-2xl bg-surface-2 p-3.5';
+  const asked = ins?.a;
+
+  return createPortal(
+    <div
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose(); // a click on the blurred page closes it
+      }}
+      className={`fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/45 p-4 backdrop-blur-md transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`relative w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-2xl transition-all duration-200 sm:p-6 ${shown ? 'translate-y-0 scale-100' : 'translate-y-3 scale-95'}`}
+      >
+        <button
+          ref={closeBtn}
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <div className="flex items-center gap-2 pr-8">
+          <span className={label}>Interview question</span>
+          {pro && <ProBadge />}
+        </div>
+        <h3 id={titleId} className="mt-2 text-balance pr-6 text-lg font-semibold leading-snug sm:text-xl">{title}</h3>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className={tile}>
+            <p className={label}>Level</p>
+            <div className="mt-2 text-sm">{difficulty ? <DifficultyBadge difficulty={difficulty} /> : <span className="text-muted">Not set</span>}</div>
+          </div>
+          <div className={tile}>
+            <p className={label}>Asked</p>
+            <div className="mt-2">
+              {!ins ? (
+                <LockMark linkLock />
+              ) : asked === null || asked === undefined ? (
+                <span className="text-sm text-muted">No data yet</span>
+              ) : (
+                <>
+                  <p className="text-xl font-semibold leading-none tabular-nums">{asked}%</p>
+                  <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line/70">
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, asked))}%` }} />
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className={`${tile} mt-3`}>
+          <p className={label}>Companies that asked it</p>
+          <div className="mt-2">
+            {!ins ? (
+              <LockMark linkLock />
+            ) : ins.c.length ? (
+              <span className="flex flex-wrap gap-1.5">
+                {ins.c.map((n) => (
+                  <span key={n} className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-medium">{n}</span>
+                ))}
+              </span>
+            ) : (
+              <span className="text-sm text-muted">No data yet</span>
             )}
           </div>
         </div>
-      )}
-    </div>
+
+        {!ins && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line p-3.5">
+            <p className="text-xs leading-snug text-muted">See how often this is asked and which companies ask it.</p>
+            <Link href="/pricing" prefetch={false} className="inline-flex h-9 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-semibold text-bg transition-opacity hover:opacity-90">
+              See Pro plans
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
