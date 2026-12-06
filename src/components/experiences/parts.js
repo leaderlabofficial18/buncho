@@ -1,11 +1,16 @@
-import { hardestOf } from '@/lib/interview-experiences';
-
 // Small visual building blocks for the interview-experience pages (server safe, no hooks).
 
 export const TONE_BG = { EASY: 'bg-easy', MEDIUM: 'bg-medium', HARD: 'bg-hard' };
 export const TONE_TEXT = { EASY: 'text-easy', MEDIUM: 'text-medium', HARD: 'text-hard' };
 export const LEVEL_LABEL = { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' };
 const FILLED = { EASY: 1, MEDIUM: 2, HARD: 3 };
+
+// NOTE: this file is also used by client components, so it must not import lib/interview-experiences.js (that file
+// imports Prisma, which cannot run in the browser). Keep this tiny copy of hardestOf here.
+/** Hardest question difficulty inside one round: 'EASY' | 'MEDIUM' | 'HARD'. */
+function hardestOf(round) {
+  return round.questions.reduce((top, q) => (FILLED[q.difficulty] > FILLED[top] ? q.difficulty : top), 'EASY');
+}
 
 /** Initial in a soft square, used instead of logos. */
 export function CompanyMark({ name, size = 44 }) {
