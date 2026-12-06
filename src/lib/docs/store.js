@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { topicCategoryWhere } from '@/lib/categories';
 import { extractQuestions } from './tree';
 
-const PREFIX = { ai: '', hr: 'hr-', sql: 'sql-', core: 'core-' };
+// The documents are written in the content/ folder (Markdown files) and copied into the database by
+// scripts/sync-content.mjs. This file only READS them: nothing on the website writes questions any more.
 
 export const DEFAULT_SETTINGS = { headingFont: 'serif', textFont: 'sans', wide: false };
 
@@ -17,37 +18,10 @@ export function readSettings(raw) {
   };
 }
 
-const slugify = (s) =>
-  String(s ?? '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || 'tab';
-
-/** A free slug for a new tab: hr-/sql-/core- prefix for those categories, and AI slugs can never look like HR/SQL/Core ones. */
-export async function makeTabSlug(category, name) {
-  let base = slugify(name);
-  if (category === 'ai' && ['hr', 'sql', 'core'].some((p) => base === p || base.startsWith(`${p}-`))) base = `ai-${base}`;
-  const root = `${PREFIX[category]}${base}`;
-  let slug = root;
-  for (let i = 2; await prisma.topic.findUnique({ where: { slug }, select: { id: true } }); i += 1) slug = `${root}-${i}`;
-  return slug;
-}
-
 /** Tabs of one category, in order (no content, so it is cheap). */
 export function getTabs(category) {
   return prisma.topic.findMany({
     where: { ...topicCategoryWhere(category), content: { not: null } },
-    orderBy: [{ order: 'asc' }, { name: 'asc' }],
-    select: { id: true, slug: true, name: true },
-  });
-}
-
-/** Admin view: also includes tabs that were created but never saved. */
-export function getTabsForAdmin(category) {
-  return prisma.topic.findMany({
-    where: topicCategoryWhere(category),
     orderBy: [{ order: 'asc' }, { name: 'asc' }],
     select: { id: true, slug: true, name: true },
   });
@@ -75,44 +49,7 @@ export async function getDocQuestions(category) {
 
 /**
  * The same list, kept for 10 minutes. Used by /api/problems/list-state, which runs for every signed-in visit and would
- * otherwise read every document in full each time. (The cached list pages use getDocQuestions: they are rebuilt only
- * when an admin saves, or hourly.)
+ * otherwise read every document in full each time. (The cached list pages use getDocQuestions: they are rebuilt on every
+ * deploy, or hourly.)
  */
 export const getDocQuestionsCached = unstable_cache(async (category) => getDocQuestions(category), ['doc-questions'], { revalidate: 600 });
-
-/**
- * Mirrors the questions (Heading 2s) of a saved tab into Problem rows, so progress, streaks, bookmarks and
- * stats keep working. A question's slug is its heading id. Questions that were removed from the document are
- * deleted together with their progress (cascade). A Heading 2 marked Pro in the editor becomes proOnly here, and its
- * companies / asked % become askedByCompanies / askedFrequency (the Pro insights),
- * and its level (Easy / Medium / Hard, Medium when the admin set none) becomes difficulty.
- */
-export async function syncQuestions(topicId, doc) {
-  const questions = extractQuestions(doc);
-  const slugs = questions.map((q) => q.id);
-
-  await prisma.$transaction(async (tx) => {
-    await tx.problem.deleteMany({ where: { topicId, slug: { notIn: slugs } } });
-    for (let i = 0; i < questions.length; i += 1) {
-      const q = questions[i];
-      await tx.problem.upsert({
-        where: { slug: q.id },
-        update: { title: q.title.slice(0, 300), topicId, position: i, published: true, proOnly: q.pro, askedByCompanies: q.companies, askedFrequency: q.asked, difficulty: q.difficulty ?? 'MEDIUM' },
-        create: {
-          slug: q.id,
-          title: q.title.slice(0, 300),
-          topicId,
-          position: i,
-          difficulty: q.difficulty ?? 'MEDIUM',
-          type: 'CONCEPTUAL',
-          published: true,
-          proOnly: q.pro,
-          askedByCompanies: q.companies,
-          askedFrequency: q.asked,
-        },
-      });
-    }
-  }, { timeout: 60000, maxWait: 20000 });
-
-  return questions.length;
-}

@@ -427,10 +427,11 @@ const collectImages = (nodes, out) => {
 };
 
 /**
- * @param {{ topic: { name: string, slug: string, content: object }, categoryLabel: string, licensee?: string }} input
+ * @param {{ topic: { name: string, slug: string, content: object }, categoryLabel: string, licensee?: string, origin?: string }} input
+ * `origin` (for example https://buncho.live) is used to load pictures that are files on the site, such as /content-images/...
  * @returns {Promise<Uint8Array>} the PDF
  */
-export async function buildTopicPdf({ topic, categoryLabel, licensee = '' }) {
+export async function buildTopicPdf({ topic, categoryLabel, licensee = '', origin = '' }) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const [regular, bold, italic, mono] = await Promise.all(['regular', 'bold', 'italic', 'mono'].map((k) => doc.embedFont(b64(FONT_B64[k]), { subset: true })));
@@ -446,7 +447,22 @@ export async function buildTopicPdf({ topic, categoryLabel, licensee = '' }) {
   w.images = new Map();
   for (const src of srcs) {
     const m = /^data:image\/(png|jpe?g);base64,([A-Za-z0-9+/=\s]+)$/i.exec(src);
-    if (!m) continue;
+    if (!m) {
+      // A picture that is a file on the site (the content/ folder copies them to /content-images/...)
+      if (origin && src.startsWith('/') && !src.startsWith('//')) {
+        try {
+          const res = await fetch(new URL(src, origin));
+          if (res.ok) {
+            const bytes = new Uint8Array(await res.arrayBuffer());
+            if (bytes[0] === 0x89 && bytes[1] === 0x50) w.images.set(src, await doc.embedPng(bytes));
+            else if (bytes[0] === 0xff && bytes[1] === 0xd8) w.images.set(src, await doc.embedJpg(bytes));
+          }
+        } catch {
+          /* an image that cannot be loaded is shown as a note */
+        }
+      }
+      continue;
+    }
     try {
       const bytes = b64(m[2].replace(/\s+/g, ''));
       w.images.set(src, /png/i.test(m[1]) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes));

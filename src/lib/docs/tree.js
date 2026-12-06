@@ -154,3 +154,25 @@ export function continueNumbering(nodes) {
   }
   return out;
 }
+
+/**
+ * The public document view (/docs/<category>/<topic>) is built once and shown to everybody, so the answer of a Pro
+ * question must not be in it. Each Pro question keeps its heading, and its answer is replaced by one short notice.
+ * (Pro users read the answer on the question page itself, which checks the plan on the server.) Does not mutate.
+ */
+export function lockProQuestions(doc) {
+  const stops = (n) => n.type === 'heading' && (n.attrs?.level ?? 1) <= 2;
+  const content = doc?.content ?? [];
+  const out = [];
+  for (let i = 0; i < content.length; i += 1) {
+    const node = content[i];
+    out.push(node);
+    if (node.type === 'heading' && node.attrs?.level === 2 && node.attrs?.pro) {
+      let j = i + 1;
+      while (j < content.length && !stops(content[j])) j += 1;
+      out.push({ type: 'paragraph', content: [{ type: 'text', text: 'This is a Pro question. Open it to read the answer with Buncho Pro.' }] });
+      i = j - 1;
+    }
+  }
+  return { ...doc, content: out };
+}

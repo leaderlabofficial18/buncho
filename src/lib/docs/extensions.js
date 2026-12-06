@@ -14,8 +14,8 @@ import CodeBlock from '@tiptap/extension-code-block';
 import { Extension, mergeAttributes } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { newId, parseCompanies, cleanAsked, cleanDifficulty } from './tree';
-import { tokenizePython } from './highlight';
+import { newId, parseCompanies, cleanAsked, cleanDifficulty } from './tree.js';
+import { tokenizePython } from './highlight.js';
 
 // Every heading carries a stable `id`. For an H2 (a question) that id is the anchor in the URL, so a link
 // to /docs/ai/python#abc123 keeps working after the question is edited or moved.

@@ -14,7 +14,7 @@ const json = (body, status) => Response.json(body, { status, headers: { 'Cache-C
 
 // Pro only: one PDF per topic with every question and its answer (Pro-only questions included).
 // The check is made here on the server, so the PDF cannot be fetched by pasting the address without a Pro plan.
-export async function GET(_req, { params }) {
+export async function GET(req, { params }) {
   const { slug } = await params;
   try {
     const user = await getOrCreateUser();
@@ -34,6 +34,7 @@ export async function GET(_req, { params }) {
       topic,
       categoryLabel: CATEGORIES[category]?.label ?? 'Interview questions',
       licensee: user.email ?? user.name ?? '',
+      origin: new URL(req.url).origin,
     });
 
     const file = `buncho-${topic.slug}.pdf`.replace(/[^a-z0-9._-]/gi, '-');

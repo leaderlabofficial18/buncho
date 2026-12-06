@@ -36,8 +36,6 @@ export const config = {
     '/onboarding/:path*',
     '/login/:path*',
     '/register/:path*',
-    '/docs/:category',
-    '/docs/:category/:tab/edit',
     '/user/:username',
     '/api/:path*',
     '/trpc/:path*',

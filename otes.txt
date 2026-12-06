@@ -4,3 +4,11 @@ npm run dev
 
 
 
+cd D:\buncho
+npm run content:dry
+npm run content:sync
+npm run content:dry
+
+The first content:dry shows what will change. All 11 topics should show as "changed", and 8 new questions should be listed under python-for-ai-ml.
+content:sync writes it to the database.
+The last content:dry should say the database is already up to date.
