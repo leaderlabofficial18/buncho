@@ -6,28 +6,33 @@ import { razorpayInternational } from '@/lib/razorpay';
 import { formatMoney } from '@/lib/money';
 import CheckoutButton from '@/components/billing/CheckoutButton';
 import { ProBadge } from '@/components/ProBadge';
+import Popup from '@/components/Popup';
 import { BackLink, Eyebrow, Gradient, Hero, card } from '@/components/ui';
 import { Check, Lock } from '@/components/icons';
 import { buildMetadata } from '@/lib/seo';
 
 export const metadata = buildMetadata({
   title: 'Pricing',
-  description: 'Start free with the free question bank. Upgrade to Buncho Pro for Pro-only questions, company-wise insights, question frequency data and PDF downloads.',
+  description: 'Start free with the free question bank. Upgrade to Buncho Pro for full interview experiences, Pro-only questions, company-wise insights, question frequency data and PDF downloads.',
   path: '/pricing',
 });
 
 const FREE = [
   'Access to the free question bank',
   'Basic progress tracking',
+  'Interview experience overviews: company, rounds and difficulty',
 ];
 
+// Every Pro benefit. The card shows the first SHOWN of them; "See all" opens the rest in a popup.
 const PRO = [
-  'Pro-only questions: in-depth system design and case study scenarios',
-  'Company-wise question insights',
-  'Question frequency data',
-  'Download every topic as a PDF, questions with answers',
-  'Advanced preparation and revision features',
+  { title: 'Full interview experiences', desc: 'Read every round of every experience: all the questions asked, how each round went, and the candidate’s takeaways. Free users only see a short overview.' },
+  { title: 'Company-wise question insights', desc: 'See which companies asked each question.' },
+  { title: 'Question frequency data', desc: 'How often each question comes up in interviews, so you can start with the ones that matter most.' },
+  { title: 'Pro-only questions', desc: 'In-depth system design and case study scenarios.' },
+  { title: 'PDF downloads', desc: 'Download every topic as a PDF and revise offline.' },
+  { title: 'Advanced preparation and revision features', desc: 'Tools that help you plan, practise and revise before the interview.' },
 ];
+const SHOWN = 3;
 
 const dateFmt = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
@@ -68,7 +73,7 @@ export default async function PricingPage() {
             Start free. <Gradient>Upgrade when you&rsquo;re ready.</Gradient>
           </h1>
           <p className="mt-3 max-w-2xl text-base text-muted">
-            Try Buncho with the free question bank. Upgrade for Pro-only questions, interview insights and PDF downloads.
+            Try Buncho with the free question bank. Upgrade for full interview experiences, Pro-only questions, interview insights and PDF downloads.
           </p>
         </div>
       </Hero>
@@ -82,7 +87,7 @@ export default async function PricingPage() {
           <p className="mt-1 text-sm text-muted">Try Buncho before paying</p>
           <ul className="mt-5 space-y-3 border-t border-line pt-5">
             {FREE.map((f) => <Item key={f}>{f}</Item>)}
-            <Item locked>Pro-only questions, insights and PDF downloads require Pro</Item>
+            <Item locked>Full interview experiences, Pro-only questions, insights and PDF downloads require Pro</Item>
           </ul>
           {!user && (
             <Link href="/register" className="mt-6 inline-flex w-full items-center justify-center rounded-full border border-line px-5 py-3 text-sm font-semibold transition-colors hover:border-muted">
@@ -129,8 +134,28 @@ export default async function PricingPage() {
           {quote.bonusDays > 0 && <p className="mt-1 text-sm font-medium text-accent">+ {quote.bonusDays} bonus days free</p>}
 
           <ul className="mt-5 space-y-3 border-t border-line pt-5">
-            {PRO.map((f) => <Item key={f}>{f}</Item>)}
+            {PRO.slice(0, SHOWN).map((f) => <Item key={f.title}>{f.title}</Item>)}
           </ul>
+          <Popup
+            buttonLabel={`See all ${PRO.length} Pro benefits`}
+            buttonClassName="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent underline-offset-4 hover:underline"
+            title={`Everything in ${settings.proName}`}
+            subtitle="All the benefits you get with Pro"
+          >
+            <ul className="space-y-4">
+              {PRO.map((f) => (
+                <li key={f.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                    <Check width={11} height={11} strokeWidth={3.5} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{f.title}</p>
+                    <p className="mt-0.5 text-sm text-muted">{f.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Popup>
 
           <div className="mt-6">
             {ent.isPro && (
@@ -151,7 +176,7 @@ export default async function PricingPage() {
       </div>
 
       <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted">
-        Each payment gives {period} of Pro and does not renew automatically. Your answers and progress are kept if Pro ends. You just lose access to Pro-only questions, insights and PDF downloads.
+        Each payment gives {period} of Pro and does not renew automatically. Your answers and progress are kept if Pro ends. You just lose access to full interview experiences, Pro-only questions, insights and PDF downloads.
       </p>
     </div>
   );

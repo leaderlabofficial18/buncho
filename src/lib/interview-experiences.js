@@ -125,3 +125,53 @@ export function difficultyCounts(exp) {
   exp.rounds.forEach((r) => r.questions.forEach((q) => { counts[q.difficulty] += 1; }));
   return counts;
 }
+
+/** A short, readable cut of a text: whole sentence(s) up to about `max` characters, otherwise a word boundary plus "…". */
+export function shortText(text, max = 220) {
+  const t = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  if (stop > max * 0.5) return cut.slice(0, stop + 1);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : max).trimEnd()}…`;
+}
+
+/**
+ * What EVERYBODY may see of an experience: a short summary, and for every round only its facts (type, mode, duration,
+ * how many questions, how hard, which topics). No question text, no round write-ups and no tips. Those are Pro only and
+ * are sent by /api/interview-experiences/[slug] to Pro visitors and admins, never put in the cached page.
+ */
+export function teaserOf(exp) {
+  return {
+    summary: shortText(exp.summary, 220),
+    tips: exp.tips?.length ?? 0,
+    rounds: exp.rounds.map((r) => ({
+      id: r.id,
+      title: r.title,
+      type: r.type ?? '',
+      mode: r.mode ?? '',
+      duration: r.duration ?? '',
+      count: r.questions.length,
+      hardest: hardestOf(r),
+      topics: [...new Set(r.questions.map((q) => q.topic).filter(Boolean))].slice(0, 5),
+    })),
+  };
+}
+
+/** The Pro part of an experience: the full summary, every question with its topic, difficulty and solution link, and the tips. */
+export function fullOf(exp) {
+  return {
+    summary: exp.summary,
+    tips: exp.tips ?? [],
+    rounds: exp.rounds.map((r) => ({
+      id: r.id,
+      title: r.title,
+      type: r.type ?? '',
+      mode: r.mode ?? '',
+      duration: r.duration ?? '',
+      summary: r.summary ?? '',
+      hardest: hardestOf(r),
+      questions: r.questions.map((q) => ({ id: q.id, text: q.text, topic: q.topic ?? '', difficulty: q.difficulty, solution: q.solution ?? null })),
+    })),
+  };
+}

@@ -50,7 +50,8 @@ export default async function InterviewExperiencesPage({ searchParams }) {
           Know every round <span className="text-muted">before you walk in.</span>
         </h1>
         <p className="mt-4 text-muted">
-          Real questions from AI Engineer interviews, grouped by round, with a link to practise each one.
+          Real questions from AI Engineer interviews, grouped by round. See the company, difficulty and rounds for free;
+          the full round-by-round experience is part of Pro.
         </p>
         <Link
           href="/interview-experiences/new"

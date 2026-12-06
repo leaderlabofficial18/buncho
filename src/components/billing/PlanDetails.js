@@ -3,10 +3,11 @@ import { ProBadge } from '@/components/ProBadge';
 import { Check } from '@/components/icons';
 
 const PERKS = [
+  'Full interview experiences: every round and every question asked',
   'Pro-only system design and case study questions',
   'Company-wise question insights',
   'Question frequency data',
-  'PDF download of every topic with answers',
+  'PDF download of every topic',
   'Advanced preparation and revision features',
 ];
 

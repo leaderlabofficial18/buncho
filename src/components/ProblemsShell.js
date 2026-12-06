@@ -8,6 +8,9 @@ import ProblemsRail from './problems/ProblemsRail';
 
 const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
 
+// Tabs hidden for now. To show SQL again, remove 'sql' from this list. (The /problems/sql page itself still opens by its address.)
+const HIDDEN_TABS = ['sql'];
+
 /**
  * Shell for the question library.
  * Left (lg and up): a floating icon-only navigation pill (ProblemsRail) with the question types plus
@@ -17,7 +20,8 @@ const ICONS = { ai: Book, hr: Users, sql: Database, core: Code };
  *
  * items: [{ key, label, href, count, description }]
  */
-export default function ProblemsShell({ items, children }) {
+export default function ProblemsShell({ items: allItems, children }) {
+  const items = allItems.filter((it) => !HIDDEN_TABS.includes(it.key));
   const pathname = usePathname();
   const activeRef = useRef(null); // the active pill in the phone switch
 
