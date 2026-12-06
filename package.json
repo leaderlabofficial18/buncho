@@ -3,18 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "next dev",
-  "build": "prisma generate && node scripts/sync-content.mjs && next build",
-  "start": "next start",
-  "postinstall": "prisma generate",
-  "content:check": "node scripts/sync-content.mjs --check",
-  "content:dry": "node scripts/sync-content.mjs --dry-run",
-  "content:sync": "node scripts/sync-content.mjs",
-  "content:new": "node scripts/new-question.mjs",
-  "content:export": "node scripts/export-content.mjs",
-  "content:diff": "node scripts/diff-question.mjs",
-  "content:split": "node scripts/split-questions.mjs"
-},
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "postinstall": "prisma generate"
+  },
   "prisma": {
     "seed": "node prisma/seed.js"
   },

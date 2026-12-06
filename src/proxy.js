@@ -37,6 +37,9 @@ export const config = {
     '/login/:path*',
     '/register/:path*',
     '/user/:username',
+    // The admin editor for the question documents needs the signed-in user on the server
+    '/docs/:category',
+    '/docs/:category/:tab/edit',
     '/api/:path*',
     '/trpc/:path*',
     // Server actions are POSTed to the page they were called from and call auth(), so the proxy must run for them.

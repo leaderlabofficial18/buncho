@@ -8,10 +8,11 @@ import { buildExtensions } from '@/lib/docs/extensions';
 import DocTabs from '@/components/docs/DocTabs';
 import DocLayout from '@/components/docs/DocLayout';
 import DocReadView from '@/components/docs/DocReadView';
+import AdminEditLink from '@/components/docs/AdminEditLink';
 import { enhanceDocHtml } from '@/lib/docs/highlight';
 import { buildMetadata } from '@/lib/seo';
 
-// Built once for everybody and rebuilt on every deploy (the questions are published by pushing the content/ folder), and daily.
+// Built once for everybody. Rebuilt whenever an admin saves (refreshAll in docs-actions.js), and daily.
 export const revalidate = 86400;
 
 export async function generateStaticParams() {
@@ -52,7 +53,7 @@ export default async function DocTabPage({ params }) {
             ← {CATEGORIES[category].label.trim()} questions
           </Link>
           <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-muted">Topics</p>
-          <DocTabs category={category} tabs={tabs} activeSlug={slug} outline={questions} />
+          <DocTabs category={category} tabs={tabs} activeSlug={slug} admin={false} outline={questions} />
         </>
       }
     >
@@ -61,6 +62,7 @@ export default async function DocTabPage({ params }) {
           <h1 className="text-sm font-medium text-muted">
             {tab.name} <span className="font-normal">· {count} topic{count === 1 ? '' : 's'}</span>
           </h1>
+          <AdminEditLink href={`/docs/${category}/${slug}/edit`} />
         </div>
         <DocReadView slug={slug} html={html} headingFont={settings.headingFont} textFont={settings.textFont} />
       </article>

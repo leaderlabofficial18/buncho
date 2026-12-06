@@ -62,7 +62,8 @@ export function InsightsSlot() {
   return <InsightsPanel pro problem={{ askedByCompanies: insights.companies, askedFrequency: insights.asked }} />;
 }
 
-export function ProAnswerSlot({ slug, hint, headingFont, textFont }) {
+// hasAnswer: false for a question that has no written answer (questions-only topics)
+export function ProAnswerSlot({ slug, hint, hasAnswer = true, headingFont, textFont }) {
   const { state, failed } = useQuestionState();
   const viewer = useViewer();
   const loading = viewer.signedIn && !state && !failed;
@@ -70,7 +71,9 @@ export function ProAnswerSlot({ slug, hint, headingFont, textFont }) {
   if (state?.html) {
     return <DocReadView slug={`q-${slug}`} html={state.html} headingFont={headingFont} textFont={textFont} />;
   }
-  if (state?.open) return <p className="text-muted">The answer to this question is being written.</p>;
+  if (state?.open) {
+    return <p className="text-muted">{hasAnswer ? 'The answer to this question is being written.' : 'Think it through and practise your answer in your own words, then mark the question as done.'}</p>;
+  }
 
   return (
     <div className="text-center">
@@ -84,7 +87,7 @@ export function ProAnswerSlot({ slug, hint, headingFont, textFont }) {
         ) : (
           <>
             <p className="mt-3 font-semibold">This is a Pro question</p>
-            <p className="mt-1 text-sm text-muted">Upgrade to Buncho Pro to read the full answer.</p>
+            <p className="mt-1 text-sm text-muted">{hasAnswer ? 'Upgrade to Buncho Pro to read the full answer.' : 'Upgrade to Buncho Pro to unlock this question.'}</p>
             <Link href="/pricing" prefetch={false} className="mt-4 inline-flex h-9 items-center rounded-full bg-ink px-5 text-sm font-semibold text-bg transition-opacity hover:opacity-90">
               See Pro plans
             </Link>

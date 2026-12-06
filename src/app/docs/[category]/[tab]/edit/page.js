@@ -5,13 +5,15 @@ import { isAdmin } from '@/lib/admin';
 import { CATEGORIES, categoryOf } from '@/lib/categories';
 import { getTab, getTabsForAdmin, readSettings } from '@/lib/docs/store';
 import { EMPTY_DOC, ensureHeadingIds, extractQuestions, isDoc } from '@/lib/docs/tree';
+import { docToUnits } from '@/lib/docs/units';
 import DocTabs from '@/components/docs/DocTabs';
-import DocEditor from '@/components/docs/DocEditor';
+import QuestionEditor from '@/components/docs/QuestionEditor';
 import DocLayout from '@/components/docs/DocLayout';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Edit questions', robots: { index: false, follow: false } };
 
+// Admin page of one tab (topic): a plain list of questions with level, Pro, asked % and companies. No answers.
 export default async function DocEditPage({ params }) {
   const { category, tab: slug } = await params;
   if (!CATEGORIES[category]) notFound();
@@ -26,7 +28,6 @@ export default async function DocEditPage({ params }) {
   const settings = readSettings(tab.settings);
   const doc = isDoc(tab.content) ? ensureHeadingIds(tab.content) : EMPTY_DOC;
   const questions = extractQuestions(doc);
-  const count = questions.length;
 
   return (
     <DocLayout
@@ -42,7 +43,8 @@ export default async function DocEditPage({ params }) {
       }
     >
       <article className="min-w-0 pb-24">
-        <DocEditor key={slug} slug={slug} title={tab.name} initialCount={count} initialContent={doc} initialSettings={settings} />
+        {/* key: switching tabs must start a fresh editor */}
+        <QuestionEditor key={slug} slug={slug} title={tab.name} initialUnits={docToUnits(doc)} />
       </article>
     </DocLayout>
   );

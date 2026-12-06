@@ -158,10 +158,10 @@ export default async function QuestionPage({ params }) {
                 hasAnswer ? (
                   <DocReadView slug={`q-${problem.slug}`} html={html} headingFont={settings.headingFont} textFont={settings.textFont} />
                 ) : (
-                  <p className="text-muted">The answer to this question is being written.</p>
+                  <p className="text-muted">Think it through and practise your answer in your own words, then mark the question as done.</p>
                 )
               ) : (
-                <ProAnswerSlot slug={problem.slug} hint={hint} headingFont={settings.headingFont} textFont={settings.textFont} />
+                <ProAnswerSlot slug={problem.slug} hint={hint} hasAnswer={hasAnswer} headingFont={settings.headingFont} textFont={settings.textFont} />
               )}
             </article>
 
