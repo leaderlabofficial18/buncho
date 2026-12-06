@@ -15,7 +15,7 @@ import ExperienceReader from '@/components/experiences/ExperienceReader';
 import { BackLink } from '@/components/ui';
 import JsonLd from '@/components/JsonLd';
 
-// Curated experiences (src/data/interview-experiences.json) are pre-rendered at build time.
+// Curated experiences (src/data/experience-data.js) are pre-rendered at build time.
 // Community experiences are rendered on their first visit, then cached and refreshed every minute.
 // This page is the same for everybody and only contains the PREVIEW (teaserOf): the questions, round write-ups and
 // tips are Pro only and are loaded in the browser from /api/interview-experiences/[slug] for Pro visitors and admins.

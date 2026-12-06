@@ -1,10 +1,10 @@
-import data from '@/data/interview-experiences.json';
+import { experiences as rawExperiences } from '@/data/experience-data';
 import { prisma } from '@/lib/prisma';
 
 export * from '@/lib/interview-experience-options';
 
 // Two sources, merged into one list:
-//  1. Curated experiences in src/data/interview-experiences.json (append an object to "experiences", no code change needed).
+//  1. Curated experiences in src/data/experience-data.js (add an object to the list, no code change needed).
 //  2. Community experiences that users submit at /interview-experiences/new. They live in the InterviewExperience table.
 
 export const LEVEL_FILTERS = [
@@ -74,11 +74,11 @@ async function getCommunityExperiences() {
 
 export async function getAllExperiences() {
   const community = await getCommunityExperiences();
-  return [...data.experiences, ...community].sort(byNewest);
+  return [...getCurated(), ...community].sort(byNewest);
 }
 
 export async function getExperience(slug) {
-  const curated = data.experiences.find((e) => e.slug === slug);
+  const curated = getCurated().find((e) => e.slug === slug);
   if (curated) return curated;
   try {
     const row = await prisma.interviewExperience.findFirst({ where: { slug, published: true }, select: SELECT });
@@ -91,7 +91,7 @@ export async function getExperience(slug) {
 
 /** Slugs of the curated experiences only. Community ones are rendered on first visit and then cached. */
 export function getCuratedSlugs() {
-  return data.experiences.map((e) => e.slug);
+  return getCurated().map((e) => e.slug);
 }
 
 export function countQuestions(exp) {
@@ -100,7 +100,7 @@ export function countQuestions(exp) {
 
 /** "2026-09" -> "Sep 2026" */
 export function formatMonth(value) {
-  const d = new Date(`${value}-01T00:00:00Z`);
+  const d = new Date(`${String(value).slice(0, 7)}-01T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
@@ -174,4 +174,95 @@ export function fullOf(exp) {
       questions: r.questions.map((q) => ({ id: q.id, text: q.text, topic: q.topic ?? '', difficulty: q.difficulty, solution: q.solution ?? null })),
     })),
   };
+}
+
+/* ------------- curated experiences: src/data/experience-data.js ------------- */
+
+const clean = (v, fallback = '') => (typeof v === 'string' && v.trim() ? v.trim() : fallback);
+const DIFFICULTY_KEYS = ['EASY', 'MEDIUM', 'HARD'];
+const asDifficulty = (v, fallback = 'MEDIUM') => (DIFFICULTY_KEYS.includes(String(v).toUpperCase()) ? String(v).toUpperCase() : fallback);
+
+function toQuestion(q, roundId, i) {
+  const o = typeof q === 'string' ? { text: q } : q ?? {};
+  const text = clean(o.text);
+  if (!text) return null;
+  const sol = typeof o.solution === 'string' ? { url: o.solution } : o.solution;
+  return {
+    id: clean(o.id, `${roundId}-q${i + 1}`),
+    text,
+    topic: clean(o.topic),
+    difficulty: asDifficulty(o.difficulty),
+    solution: clean(sol?.url) ? { label: clean(sol.label), url: sol.url.trim() } : null,
+  };
+}
+
+function toRound(r, i) {
+  const id = clean(r?.id, `r${i + 1}`);
+  const questions = (Array.isArray(r?.questions) ? r.questions : []).map((q, j) => toQuestion(q, id, j)).filter(Boolean);
+  if (!questions.length) return null;
+  return {
+    id,
+    title: clean(r.title, `Round ${i + 1}`),
+    type: clean(r.type),
+    mode: clean(r.mode),
+    duration: clean(r.duration),
+    summary: clean(r.summary),
+    questions,
+  };
+}
+
+/** Turns one entry of experience-data.js into the shape the pages use, filling in whatever was left out. null = skip it. */
+function toExperience(e, taken) {
+  const warn = (why) => {
+    console.warn(`[experience-data] "${e?.slug ?? 'entry without slug'}" skipped: ${why}`);
+    return null;
+  };
+  if (e?.published === false) return null;
+  const slug = clean(e?.slug);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return warn('slug must be lowercase letters, numbers and dashes, for example "ai-engineer-acme"');
+  if (taken.has(slug)) return warn('this slug is already used by another experience');
+  const role = clean(e.role);
+  if (!role) return warn('role is missing');
+  const rounds = (Array.isArray(e.rounds) ? e.rounds : []).map(toRound).filter(Boolean);
+  if (!rounds.length) return warn('it needs at least one round with at least one question that has text');
+
+  // A round or question id repeated inside one experience would break the page, so make them unique
+  const seen = new Set();
+  for (const r of rounds) {
+    while (seen.has(r.id)) r.id = `${r.id}x`;
+    seen.add(r.id);
+  }
+
+  const company = typeof e.company === 'string' ? { name: e.company } : e.company ?? {};
+  const candidate = typeof e.candidate === 'string' ? { name: e.candidate } : e.candidate ?? {};
+  const hardest = rounds.reduce((top, r) => (RANK[hardestOf(r)] > RANK[top] ? hardestOf(r) : top), 'EASY');
+
+  taken.add(slug);
+  return {
+    slug,
+    verified: Boolean(e.verified),
+    title: clean(e.title, `${role} interview`),
+    candidate: { name: clean(candidate.name, 'Anonymous'), background: clean(candidate.background, 'Candidate') },
+    company: { name: clean(company.name, 'A company'), type: clean(company.type), location: clean(company.location) },
+    role,
+    level: clean(e.level, 'Full-time'),
+    date: clean(e.date, new Date().toISOString().slice(0, 7)),
+    outcome: clean(e.outcome, 'Awaiting Result'),
+    difficulty: asDifficulty(e.difficulty, hardest),
+    totalDuration: clean(e.totalDuration, 'Not shared'),
+    summary: clean(e.summary),
+    tags: Array.isArray(e.tags) ? e.tags.filter((t) => typeof t === 'string' && t.trim()) : [],
+    rounds,
+    tips: Array.isArray(e.tips) ? e.tips.filter((t) => typeof t === 'string' && t.trim()) : [],
+  };
+}
+
+let curatedCache = null;
+/** The experiences written in src/data/experience-data.js, cleaned up. Built once per server process. */
+function getCurated() {
+  if (!curatedCache) {
+    const taken = new Set();
+    curatedCache = (Array.isArray(rawExperiences) ? rawExperiences : []).map((e) => toExperience(e, taken)).filter(Boolean);
+  }
+  return curatedCache;
 }
