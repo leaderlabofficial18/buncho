@@ -6,7 +6,7 @@ import DownloadPdf from './DownloadPdf';
 import { AdminOnly, AskedCell, CompaniesCell, DoneCount, InsightsLine, ProLock, RowTick, TopicChips, TopicSection } from './ListState';
 
 // The list on /problems, /problems/hr, /problems/sql and /problems/core: topics (the tabs of the document) with their
-// questions one under another. A question links to its own page (the question and its answer).
+// questions one under another. A question links to its own page (the question).
 //
 // This component is CACHED together with its page and is identical for every visitor, so it must not know who is
 // looking. It never receives the Pro values (companies, asked %): those, the ticks and the admin link are filled in by
@@ -19,7 +19,7 @@ export default function DocQuestionList({ category, topics, idBySlug }) {
         <p className="mt-1 text-sm text-muted">{CATEGORIES[category].label.trim()} questions are being added.</p>
         <AdminOnly>
           <Link href={`/docs/${category}`} prefetch={false} className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">
-            Write the first questions
+            Add the first questions
           </Link>
         </AdminOnly>
       </div>
